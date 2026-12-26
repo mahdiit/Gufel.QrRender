@@ -27,16 +27,61 @@ jobs:
         with:
           global-json-file: global.json
           cache: true
-          cache-dependency-path: Directory.Packages.props
+          cache-dependency-path: |
+            Directory.Packages.props
+            dotnet-tools.json
 
       - name: Restore
         run: dotnet restore Gufel.QrRender.slnx
+
+      - name: Restore tools
+        run: dotnet tool restore
 
       - name: Build
         run: dotnet build Gufel.QrRender.slnx -c Release --no-restore
 
       - name: Test
-        run: dotnet test --solution Gufel.QrRender.slnx -c Release --no-build
+        run: dotnet test --solution Gufel.QrRender.slnx -c Release --no-build -- --coverage --coverage-output-format cobertura
+
+      - name: Generate coverage badge
+        run: >
+          dotnet tool run reportgenerator
+          -reports:TestResults/*.cobertura.xml
+          -targetdir:coverage
+          -reporttypes:Badges
+
+      - name: Upload coverage badge
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-badge
+          path: coverage/badge_linecoverage.svg
+          if-no-files-found: error
+
+  publish-coverage-badge:
+    name: Publish coverage badge
+    needs: build-and-test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download coverage badge
+        uses: actions/download-artifact@v8
+        with:
+          name: coverage-badge
+          path: badges
+
+      - name: Publish coverage badge to badges branch
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: badges
+          publish_dir: ./badges
+          force_orphan: true
+          user_name: github-actions[bot]
+          user_email: 41898282+github-actions[bot]@users.noreply.github.com
+          commit_message: Update coverage badge
 
   docker-build:
     name: Docker build

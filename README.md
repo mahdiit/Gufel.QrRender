@@ -1,5 +1,6 @@
 # Gufel Advanced QrCode Svg Render
-![NuGet Version](https://img.shields.io/nuget/vpre/Gufel.QrRender)
+[![NuGet Version](https://img.shields.io/nuget/vpre/Gufel.QrRender)](https://www.nuget.org/packages/Gufel.QrRender)
+[![Test coverage](https://raw.githubusercontent.com/mahdiit/Gufel.QrRender/badges/badge_linecoverage.svg)](https://github.com/mahdiit/Gufel.QrRender/actions/workflows/ci.yml)
 
 
 Based on [`QRCoder`](https://github.com/Shane32/QRCoder) [`nuget`](https://www.nuget.org/packages/QRCoder) package, this package exports qrcode as high quality verctor svg format with customization and templates. You can also export svg as png or pdf with helper services and tools.
