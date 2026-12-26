@@ -12,10 +12,10 @@ public sealed class SvgQrCode(IResourceRepository storage)
     : AbstractQRCode, IDisposable
 {
     private const string GraphicRotateColor = "<g transform=\"{0}\" style=\"fill: {1};\">{2}</g>";
-    private const string LogoHolder = "<g id=\"Logo\" transform=\"translate({0},{1})\"><image xmlns:xlink=\"http://www.w3.org/1999/xlink\" preserveAspectRatio=\"xMidYMid meet\" width=\"{2}\" height=\"{3}\" xlink:href=\"{4}\" /></g>";
-    private const string LinearGradientSvg = "<defs><linearGradient gradientTransform=\"rotate(90)\" id=\"grad\"><stop offset=\"5%\" stop-color=\"{0}\" /><stop offset=\"95%\" stop-color=\"{1}\" /></linearGradient>";
-    private const string RadialGradientSvg = "<defs><radialGradient id=\"grad\"><stop offset=\"5%\" stop-color=\"{0}\" /><stop offset=\"95%\" stop-color=\"{1}\" /></radialGradient>";
-    private const string GradientMaskPixel = "<rect x=\"0\" y=\"0\" width=\"{0}\" height=\"{1}\" fill=\"url(#grad)\" mask=\"url(#gmask)\" />";
+    private const string LogoHolder = "<g id=\"Logo-{5}\" transform=\"translate({0},{1})\"><image xmlns:xlink=\"http://www.w3.org/1999/xlink\" preserveAspectRatio=\"xMidYMid meet\" width=\"{2}\" height=\"{3}\" xlink:href=\"{4}\" /></g>";
+    private const string LinearGradientSvg = "<defs><linearGradient gradientTransform=\"rotate(90)\" id=\"grad-{2}\"><stop offset=\"5%\" stop-color=\"{0}\" /><stop offset=\"95%\" stop-color=\"{1}\" /></linearGradient>";
+    private const string RadialGradientSvg = "<defs><radialGradient id=\"grad-{2}\"><stop offset=\"5%\" stop-color=\"{0}\" /><stop offset=\"95%\" stop-color=\"{1}\" /></radialGradient>";
+    private const string GradientMaskPixel = "<rect x=\"0\" y=\"0\" width=\"{0}\" height=\"{1}\" fill=\"url(#grad-{2})\" mask=\"url(#gmask-{2})\" />";
     private const double LogoBoxRatio = 0.20;
 
     private static string PositionGraphic(double x, double y, double scale, string graphic)
@@ -44,14 +44,15 @@ public sealed class SvgQrCode(IResourceRepository storage)
 
         LicenseManager.Validate();
 
+        var renderId = Guid.NewGuid().ToString("N");
         string? gradientMask = null;
         if (option.Colors.BackgroundType != QrColorType.Solid)
         {
             var color = option.Colors.Gradient
                 ?? throw new ArgumentException("Colors.Gradient is required for linear and radial gradients.", nameof(option));
             var format = option.Colors.BackgroundType == QrColorType.LinearGradient ? LinearGradientSvg : RadialGradientSvg;
-            gradientMask = string.Format(CultureInfo.InvariantCulture, format, option.Colors.Body.ToHtmlRgb(), color.ToHtmlRgb())
-                + Environment.NewLine + "<mask id=\"gmask\">";
+            gradientMask = string.Format(CultureInfo.InvariantCulture, format, option.Colors.Body.ToHtmlRgb(), color.ToHtmlRgb(), renderId)
+                + Environment.NewLine + $"<mask id=\"gmask-{renderId}\">";
         }
 
         var boxCount = QrCodeData.ModuleMatrix.Count - 8;
@@ -62,34 +63,34 @@ public sealed class SvgQrCode(IResourceRepository storage)
         var svgFile = new StringBuilder(string.Create(CultureInfo.InvariantCulture, $"""<svg version="1.1" baseProfile="full" shape-rendering="crispEdges" {svgSizeAttributes} viewBox="0 0 {option.ViewWidth} {option.ViewWidth}" xmlns="http://www.w3.org/2000/svg">"""));
 
         svgFile.AppendLine(string.Create(CultureInfo.InvariantCulture, $"""<rect x="0" y="0" {svgSizeAttributes} fill="{option.Colors.Background.ToHtmlRgb()}" />"""));
-        svgFile.AppendLine(string.Create(CultureInfo.InvariantCulture, $"<g transform=\"translate({option.QuietZone},{option.QuietZone})\" id=\"MainGraphicLayer\">"));
+        svgFile.AppendLine(string.Create(CultureInfo.InvariantCulture, $"<g transform=\"translate({option.QuietZone},{option.QuietZone})\" id=\"MainGraphicLayer-{renderId}\">"));
 
         if (gradientMask != null && option.Eyes.HasGradient)
             svgFile.AppendLine(gradientMask);
 
-        CreateEyeFrame(option, svgFile, pixelsPerModule, boxSize);
+        CreateEyeFrame(option, svgFile, pixelsPerModule, boxSize, renderId);
 
-        CreateEyeBall(option, svgFile, pixelsPerModule, boxCount);
+        CreateEyeBall(option, svgFile, pixelsPerModule, boxCount, renderId);
 
         if (gradientMask != null && !option.Eyes.HasGradient)
             svgFile.AppendLine(gradientMask);
 
-        CreatePixel(option, svgFile, boxCount, pixelsPerModule);
+        CreatePixel(option, svgFile, boxCount, pixelsPerModule, renderId);
 
         if (gradientMask != null)
         {
             svgFile.AppendLine("</mask></defs>");
-            svgFile.AppendLine(string.Format(CultureInfo.InvariantCulture, GradientMaskPixel, boxSize, boxSize));
+            svgFile.AppendLine(string.Format(CultureInfo.InvariantCulture, GradientMaskPixel, boxSize, boxSize, renderId));
         }
 
-        CreateLogo(option, svgFile);
+        CreateLogo(option, svgFile, renderId);
 
         svgFile.AppendLine("</g></svg>");
 
         return (svgFile.ToString(), boxSize);
     }
 
-    private static void CreateLogo(QrRenderOption option, StringBuilder svgFile)
+    private static void CreateLogo(QrRenderOption option, StringBuilder svgFile, string renderId)
     {
         if (option.Logo == null) return;
 
@@ -111,13 +112,13 @@ public sealed class SvgQrCode(IResourceRepository storage)
         var x = (option.BoxSize - logoWidth) / 2;
         var y = (option.BoxSize - logoHeight) / 2;
 
-        svgFile.AppendLine(string.Format(CultureInfo.InvariantCulture, LogoHolder, x, y, logoWidth, logoHeight, option.Logo.Data));
+        svgFile.AppendLine(string.Format(CultureInfo.InvariantCulture, LogoHolder, x, y, logoWidth, logoHeight, option.Logo.Data, renderId));
     }
 
-    private void CreatePixel(QrRenderOption option, StringBuilder svgFile, int boxCount, double pixelsPerModule)
+    private void CreatePixel(QrRenderOption option, StringBuilder svgFile, int boxCount, double pixelsPerModule, string renderId)
     {
         var pixelColor = (option.Colors.BackgroundType == QrColorType.Solid) ? option.Colors.Body : Color.White;
-        svgFile.AppendLine("<g id=\"PixelLayer\">");
+        svgFile.AppendLine($"<g id=\"PixelLayer-{renderId}\">");
 
         for (var yi = 4; yi < QrCodeData.ModuleMatrix.Count - 4; yi++)
         {
@@ -150,9 +151,9 @@ public sealed class SvgQrCode(IResourceRepository storage)
         svgFile.AppendLine("</g>");
     }
 
-    private void CreateEyeFrame(QrRenderOption option, StringBuilder svgFile, double pixelsPerModule, int boxSize)
+    private void CreateEyeFrame(QrRenderOption option, StringBuilder svgFile, double pixelsPerModule, int boxSize, string renderId)
     {
-        svgFile.AppendLine("<g id=\"EyeFrames\">");
+        svgFile.AppendLine($"<g id=\"EyeFrames-{renderId}\">");
         var eyeFrameSize = 7 * pixelsPerModule;
 
         var graphicItem = storage.GetGraphic(option.Eyes.UpperLeft.Frame.ToString(), QrGraphicType.Frame);
@@ -176,9 +177,9 @@ public sealed class SvgQrCode(IResourceRepository storage)
         svgFile.AppendLine("</g>");
     }
 
-    private void CreateEyeBall(QrRenderOption option, StringBuilder svgFile, double pixelsPerModule, int boxCount)
+    private void CreateEyeBall(QrRenderOption option, StringBuilder svgFile, double pixelsPerModule, int boxCount, string renderId)
     {
-        svgFile.AppendLine("<g id=\"EyeBall\">");
+        svgFile.AppendLine($"<g id=\"EyeBall-{renderId}\">");
         var ballSize = 3 * pixelsPerModule;
         var near = 2 * pixelsPerModule;
         var far = (boxCount - 5) * pixelsPerModule;

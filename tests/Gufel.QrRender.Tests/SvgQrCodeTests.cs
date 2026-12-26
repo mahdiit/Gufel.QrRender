@@ -1,5 +1,6 @@
 using System.Drawing;
 using System.Globalization;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Gufel.QrRender.Models;
 using Gufel.QrRender.Providers;
@@ -27,7 +28,7 @@ public class SvgQrCodeTests
         var root = XElement.Parse(svg);
         var background = root.Element(Svg + "rect")!;
         var layer = root.Element(Svg + "g")!;
-        var body = layer.Elements().Single(g => (string?)g.Attribute("id") == "PixelLayer");
+        var body = layer.Elements().Single(g => HasGeneratedId(g, "PixelLayer"));
         var pixels = body.Elements(Svg + "rect");
 
         Assert.Equal(128, size);
@@ -325,7 +326,7 @@ public class SvgQrCodeTests
             CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
             var (svg, _) = Render(option);
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
-            Assert.Equal(svg, Render(option).SvgContent);
+            Assert.Equal(NormalizeGeneratedIds(svg), NormalizeGeneratedIds(Render(option).SvgContent));
 
             var document = XElement.Parse(svg);
             var maskFill = document.Descendants(Svg + "rect").Single(r => r.Attribute("mask") != null);
@@ -353,14 +354,14 @@ public class SvgQrCodeTests
         {
             CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
             CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
-            var expected = Enumerable.Range(1, 19).ToDictionary(id => id, id => RenderTemplate(id));
+            var expected = Enumerable.Range(1, 19).ToDictionary(id => id, id => NormalizeGeneratedIds(RenderTemplate(id)));
 
             var culture = CultureInfo.GetCultureInfo(cultureName);
             CultureInfo.CurrentCulture = culture;
             CultureInfo.CurrentUICulture = culture;
             foreach (var (templateId, svg) in expected)
             {
-                var actual = RenderTemplate(templateId);
+                var actual = NormalizeGeneratedIds(RenderTemplate(templateId));
                 Assert.True(svg == actual, $"Template {templateId} rendered differently under {cultureName}.");
             }
         }
@@ -388,14 +389,14 @@ public class SvgQrCodeTests
         {
             CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
             CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
-            var expected = Render(option).SvgContent;
+            var expected = NormalizeGeneratedIds(Render(option).SvgContent);
 
             var culture = CultureInfo.GetCultureInfo(cultureName);
             CultureInfo.CurrentCulture = culture;
             CultureInfo.CurrentUICulture = culture;
             var actual = Render(option).SvgContent;
 
-            Assert.Equal(expected, actual);
+            Assert.Equal(expected, NormalizeGeneratedIds(actual));
             var logo = XElement.Parse(actual).Descendants(Svg + "path").Single(p => (string?)p.Attribute("id") == "mark");
             Assert.Equal("translate(51.6,51.6) scale(0.258, 0.258)", (string?)logo.Parent!.Attribute("transform"));
         }
@@ -430,14 +431,14 @@ public class SvgQrCodeTests
         {
             CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
             CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
-            var expected = Render(option).SvgContent;
+            var expected = NormalizeGeneratedIds(Render(option).SvgContent);
 
             var culture = CultureInfo.GetCultureInfo(cultureName);
             CultureInfo.CurrentCulture = culture;
             CultureInfo.CurrentUICulture = culture;
             var actual = Render(option).SvgContent;
 
-            Assert.Equal(expected, actual);
+            Assert.Equal(expected, NormalizeGeneratedIds(actual));
             var image = Assert.Single(XElement.Parse(actual).Descendants(Svg + "image"));
             Assert.Equal("translate(51.6,58.05)", (string?)image.Parent!.Attribute("transform"));
             Assert.Equal("25.8", (string?)image.Attribute("width"));
@@ -477,7 +478,7 @@ public class SvgQrCodeTests
         Assert.Equal($"url(#{gradient.Attribute("id")?.Value})", (string?)fill.Attribute("fill"));
         Assert.Equal($"url(#{mask.Attribute("id")?.Value})", (string?)fill.Attribute("mask"));
 
-        XElement Layer(string id) => document.Descendants(Svg + "g").Single(g => (string?)g.Attribute("id") == id);
+        XElement Layer(string id) => document.Descendants(Svg + "g").Single(g => HasGeneratedId(g, id));
         Assert.Same(mask, Layer("PixelLayer").Parent);
         Assert.Equal(includeEyes, Layer("EyeFrames").Parent == mask);
         Assert.Equal(includeEyes, Layer("EyeBall").Parent == mask);
@@ -494,18 +495,61 @@ public class SvgQrCodeTests
         Assert.Empty(document.Descendants(Svg + "mask"));
         Assert.Empty(document.Descendants(Svg + "linearGradient"));
         Assert.Empty(document.Descendants(Svg + "radialGradient"));
-        var body = document.Descendants(Svg + "g").Single(g => (string?)g.Attribute("id") == "PixelLayer");
+        var body = document.Descendants(Svg + "g").Single(g => HasGeneratedId(g, "PixelLayer"));
         Assert.Equal("rgb(0, 0, 0)", (string?)body.Element(Svg + "rect")?.Attribute("fill"));
     }
 
-    private static string Render(QrColorType type, Color? gradient, bool includeEyes)
+    [Theory]
+    [InlineData(QrColorType.LinearGradient, false)]
+    [InlineData(QrColorType.LinearGradient, true)]
+    [InlineData(QrColorType.RadialGradient, false)]
+    [InlineData(QrColorType.RadialGradient, true)]
+    public void InlineRendersUseDisjointIdsAndLocalGradientReferences(QrColorType type, bool includeEyes)
+    {
+        var first = XDocument.Parse(Render(type, Color.Red, includeEyes, "https://example.com/first"));
+        var second = XDocument.Parse(Render(type, Color.Blue, includeEyes, "https://example.com/second"));
+
+        var firstIds = first.Descendants().Select(e => (string?)e.Attribute("id")).OfType<string>().ToList();
+        var secondIds = second.Descendants().Select(e => (string?)e.Attribute("id")).OfType<string>().ToList();
+
+        Assert.NotEmpty(firstIds);
+        Assert.Equal(firstIds.Count, firstIds.Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(secondIds.Count, secondIds.Distinct(StringComparer.Ordinal).Count());
+        Assert.Empty(firstIds.Intersect(secondIds, StringComparer.Ordinal));
+
+        foreach (var (document, ids, expectedColor) in new[]
+                 {
+                     (first, firstIds, "rgb(255, 0, 0)"),
+                     (second, secondIds, "rgb(0, 0, 255)")
+                 })
+        {
+            var references = document.Descendants()
+                .SelectMany(e => e.Attributes())
+                .SelectMany(a => Regex.Matches(a.Value, @"url\(#([^)]+)\)").Select(m => m.Groups[1].Value))
+                .ToList();
+            Assert.NotEmpty(references);
+            Assert.All(references, id => Assert.Contains(id, ids));
+
+            var gradientName = type == QrColorType.LinearGradient ? "linearGradient" : "radialGradient";
+            var gradient = Assert.Single(document.Descendants(Svg + gradientName));
+            Assert.Equal(expectedColor, (string?)gradient.Elements(Svg + "stop").Last().Attribute("stop-color"));
+        }
+    }
+
+    private static string Render(QrColorType type, Color? gradient, bool includeEyes, string payload = Payload)
     {
         var option = new QrRenderOption();
         option.Colors.BackgroundType = type;
         option.Colors.Gradient = gradient;
         option.Eyes.HasGradient = includeEyes;
-        return Render(option).SvgContent;
+        return Render(option, payload).SvgContent;
     }
+
+    private static bool HasGeneratedId(XElement element, string name)
+        => ((string?)element.Attribute("id")) is { } id && id.StartsWith(name + "-", StringComparison.Ordinal);
+
+    private static string NormalizeGeneratedIds(string svg)
+        => Regex.Replace(svg, @"([A-Za-z][A-Za-z0-9]*)-[0-9a-f]{32}", "$1-<renderId>");
 
     private static string? DecodeSvg(string svg)
     {
