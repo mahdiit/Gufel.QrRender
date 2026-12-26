@@ -46,6 +46,8 @@ sample template
 colors in all configs are stored as html colors, and there is also logo property 
 this resolve by logo storage, default static logo storage reads files from physical path.
 
+Raster logos (PNG, JPEG, GIF, BMP, WebP, or TIFF) are resized to fit within 512 pixels on their longest side before being embedded, preserving their aspect ratio. Source images larger than 8192 pixels on either side are rejected to avoid excessive decoding memory and SVG size.
+
 `GradientOnEyes` can be 0,1 when it is 1 then the gradient applies to eyes of qrcode
 
 | <img src="/Asset/template/13.png" width="" alt="13">  | <img src="/Asset/template/14.png" width="" alt="14"> |
@@ -63,9 +65,51 @@ public enum QrColorType
 }
 ```
 
-gradiant colors are first `BodyColor` and second `BodyColorGradient`
+gradient colors are first `BodyColor` and second `BodyColorGradient`
 
-there is `QuietZonePixel` around the main barcode that makes the qrcode reader read the code better. Set a positive value to use an explicit margin in pixels, or `0` to explicitly disable the margin. When the property is omitted (`null`), the margin is calculated automatically from the box size (7% of the box size, e.g. 140 px for the 2000 px template canvas). Negative values are ignored and fall back to the automatic margin.
+there is `QuietZonePixel` around the main barcode that makes the qrcode reader read the code better.
+The template mapper treats the property as follows on the 2000 px template canvas:
+
+| `QuietZonePixel` in template JSON | Resulting `QrRenderOption.QuietZone` |
+|:---|:---|
+| omitted or `null` | automatic margin: `floor(2000 * 0.07) = 140` px |
+| `0` | explicit zero margin |
+| positive value, e.g. `60` | that explicit margin in pixels |
+| negative value, e.g. `-10` | ignored; falls back to the automatic `140` px margin |
+
+Examples:
+
+Omitted `QuietZonePixel` uses the automatic `140` px margin:
+
+```json
+{
+    "Code": "90",
+    "BodyColor": "#000000",
+    "Name": "Guided-Automatic"
+}
+```
+
+Explicit `QuietZonePixel` set to `0` removes the margin:
+
+```json
+{
+    "Code": "91",
+    "BodyColor": "#000000",
+    "Name": "Guided-Explicit-Zero",
+    "QuietZonePixel": "0"
+}
+```
+
+An explicit positive value sets the margin in pixels; for example `60` uses a `60` px margin:
+
+```json
+{
+    "Code": "92",
+    "BodyColor": "#000000",
+    "Name": "Guided-Explicit-Positive",
+    "QuietZonePixel": "60"
+}
+```
 
 | <img src="/Asset/template/1.png" width="" alt="1">  | <img src="/Asset/template/2.png" width="" alt="2"> |<img src="/Asset/template/3.png" width="" alt="3"> |
 |:---:|:--:|:---:|
