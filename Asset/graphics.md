@@ -45,8 +45,25 @@ public record GraphicDataItem
     }
 ```
 
+## Additional shapes
+
+These [templates](/Asset/template.md#additional-templates) pair each new frame with a matching center. You can also use their IDs independently in custom options.
+
+| Preview | Frame | Ball | Body |
+|:---|---:|---:|---:|
+| [20 · Cobalt Cut](/Asset/template/20.png) | 15 | 18 | 7 |
+| [21 · Tea Leaf](/Asset/template/21.png) | 16 | 19 | 6 |
+| [22 · Arcade](/Asset/template/22.png) | 17 | 20 | 0 |
+| [23 · Portico](/Asset/template/23.png) | 18 | 21 | 15 |
+| [24 · Glacier](/Asset/template/24.png) | 19 | 22 | 9 |
+| [25 · Vinyl](/Asset/template/25.png) | 20 | 23 | 3 |
+| [26 · Iris](/Asset/template/26.png) | 21 | 24 | 16 |
+| [27 · Evergreen](/Asset/template/27.png) | 22 | 25 | 11 |
+| [28 · Meridian](/Asset/template/28.png) | 23 | 26 | 8 |
+| [29 · Ember](/Asset/template/29.png) | 24 | 27 | 19 |
+
 ## Frame (Eye)
-frames are around the ball eyes. can set from 0-14, automatically rotated based on side of eye
+Frame IDs range from 0 to 24. The renderer orients each frame for its corner. See the [additional shapes](#additional-shapes) for IDs 15–24.
 
 | ![frame0.png](/Asset/graphics/frame0.png) | ![frame1.png](/Asset/graphics/frame1.png) | ![frame2.png](/Asset/graphics/frame2.png) | ![frame3.png](/Asset/graphics/frame3.png) | ![frame4.png](/Asset/graphics/frame4.png) |
 |:---:|:---:|:---:|:---:|:---:|
@@ -57,7 +74,7 @@ frames are around the ball eyes. can set from 0-14, automatically rotated based 
 | 10 | 11 | 12 | 13 | 14 |
 
 ## Ball (Eye)
-ball eye can be set from 0-17, automatically rotated based on the side of the eye
+Ball IDs range from 0 to 27. The renderer orients each center for its corner. See the [additional shapes](#additional-shapes) for IDs 18–27.
 
 | ![ball0.png](/Asset/graphics/ball0.png) | ![ball1.png](/Asset/graphics/ball1.png) | ![ball2.png](/Asset/graphics/ball2.png) | ![ball3.png](/Asset/graphics/ball3.png) | ![ball4.png](/Asset/graphics/ball4.png) |
 |:---:|:---:|:---:|:---:|:---:|

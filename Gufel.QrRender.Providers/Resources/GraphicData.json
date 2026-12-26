@@ -3688,5 +3688,205 @@
     "TopRight": "",
     "BottomLeft": "",
     "GraphicSize": "100"
+  },
+  {
+    "Code": "392",
+    "GraphicID": "15",
+    "GraphicTypeCode": "1",
+    "GraphicData": "<path fill-rule=\"evenodd\" d=\"M18 0H82L100 18V82L82 100H18L0 82V18Z M24 14H76L86 24V76L76 86H24L14 76V24Z\" />",
+    "TopLeft": "",
+    "TopRight": "translate(100, 0) scale(-1,1)",
+    "BottomLeft": "translate(0,100) scale(1,-1)",
+    "GraphicSize": "100"
+  },
+  {
+    "Code": "393",
+    "GraphicID": "18",
+    "GraphicTypeCode": "2",
+    "GraphicData": "<path d=\"M18 0H82L100 18V82L82 100H18L0 82V18Z\" />",
+    "TopLeft": "",
+    "TopRight": "translate(100, 0) scale(-1,1)",
+    "BottomLeft": "translate(0,100) scale(1,-1)",
+    "GraphicSize": "100"
+  },
+  {
+    "Code": "394",
+    "GraphicID": "16",
+    "GraphicTypeCode": "1",
+    "GraphicData": "<path fill-rule=\"evenodd\" d=\"M0 0H58Q100 0 100 42V100H42Q0 100 0 58Z M14 14H58Q86 14 86 42V86H42Q14 86 14 58Z\" />",
+    "TopLeft": "",
+    "TopRight": "translate(100, 0) scale(-1,1)",
+    "BottomLeft": "translate(0,100) scale(1,-1)",
+    "GraphicSize": "100"
+  },
+  {
+    "Code": "395",
+    "GraphicID": "19",
+    "GraphicTypeCode": "2",
+    "GraphicData": "<path d=\"M0 0H58Q100 0 100 42V100H42Q0 100 0 58Z\" />",
+    "TopLeft": "",
+    "TopRight": "translate(100, 0) scale(-1,1)",
+    "BottomLeft": "translate(0,100) scale(1,-1)",
+    "GraphicSize": "100"
+  },
+  {
+    "Code": "396",
+    "GraphicID": "17",
+    "GraphicTypeCode": "1",
+    "GraphicData": "<path fill-rule=\"evenodd\" d=\"M0 9H9V0H91V9H100V91H91V100H9V91H0Z M14 20H20V14H80V20H86V80H80V86H20V80H14Z\" />",
+    "TopLeft": "",
+    "TopRight": "translate(100, 0) scale(-1,1)",
+    "BottomLeft": "translate(0,100) scale(1,-1)",
+    "GraphicSize": "100"
+  },
+  {
+    "Code": "397",
+    "GraphicID": "20",
+    "GraphicTypeCode": "2",
+    "GraphicData": "<path d=\"M0 9H9V0H91V9H100V91H91V100H9V91H0Z\" />",
+    "TopLeft": "",
+    "TopRight": "translate(100, 0) scale(-1,1)",
+    "BottomLeft": "translate(0,100) scale(1,-1)",
+    "GraphicSize": "100"
+  },
+  {
+    "Code": "398",
+    "GraphicID": "18",
+    "GraphicTypeCode": "1",
+    "GraphicData": "<path fill-rule=\"evenodd\" d=\"M0 42Q0 0 50 0T100 42V100H0Z M14 42Q14 14 50 14T86 42V86H14Z\" />",
+    "TopLeft": "",
+    "TopRight": "translate(100, 0) scale(-1,1)",
+    "BottomLeft": "translate(0,100) scale(1,-1)",
+    "GraphicSize": "100"
+  },
+  {
+    "Code": "399",
+    "GraphicID": "21",
+    "GraphicTypeCode": "2",
+    "GraphicData": "<path d=\"M0 42Q0 0 50 0T100 42V100H0Z\" />",
+    "TopLeft": "",
+    "TopRight": "translate(100, 0) scale(-1,1)",
+    "BottomLeft": "translate(0,100) scale(1,-1)",
+    "GraphicSize": "100"
+  },
+  {
+    "Code": "400",
+    "GraphicID": "19",
+    "GraphicTypeCode": "1",
+    "GraphicData": "<path fill-rule=\"evenodd\" d=\"M0 16L16 0H100V84L84 100H0Z M14 22L22 14H86V78L78 86H14Z\" />",
+    "TopLeft": "",
+    "TopRight": "translate(100, 0) scale(-1,1)",
+    "BottomLeft": "translate(0,100) scale(1,-1)",
+    "GraphicSize": "100"
+  },
+  {
+    "Code": "401",
+    "GraphicID": "22",
+    "GraphicTypeCode": "2",
+    "GraphicData": "<path d=\"M0 16L16 0H100V84L84 100H0Z\" />",
+    "TopLeft": "",
+    "TopRight": "translate(100, 0) scale(-1,1)",
+    "BottomLeft": "translate(0,100) scale(1,-1)",
+    "GraphicSize": "100"
+  },
+  {
+    "Code": "402",
+    "GraphicID": "20",
+    "GraphicTypeCode": "1",
+    "GraphicData": "<path fill-rule=\"evenodd\" d=\"M0 50C0 10 10 0 50 0S100 10 100 50 90 100 50 100 0 90 0 50Z M14 50C14 21 21 14 50 14S86 21 86 50 79 86 50 86 14 79 14 50Z\" />",
+    "TopLeft": "",
+    "TopRight": "translate(100, 0) scale(-1,1)",
+    "BottomLeft": "translate(0,100) scale(1,-1)",
+    "GraphicSize": "100"
+  },
+  {
+    "Code": "403",
+    "GraphicID": "23",
+    "GraphicTypeCode": "2",
+    "GraphicData": "<path d=\"M0 50C0 10 10 0 50 0S100 10 100 50 90 100 50 100 0 90 0 50Z\" />",
+    "TopLeft": "",
+    "TopRight": "translate(100, 0) scale(-1,1)",
+    "BottomLeft": "translate(0,100) scale(1,-1)",
+    "GraphicSize": "100"
+  },
+  {
+    "Code": "404",
+    "GraphicID": "21",
+    "GraphicTypeCode": "1",
+    "GraphicData": "<path fill-rule=\"evenodd\" d=\"M0 28Q0 0 28 0H76L100 24V72Q100 100 72 100H24L0 76Z M14 28Q14 14 28 14H70L86 30V72Q86 86 72 86H30L14 70Z\" />",
+    "TopLeft": "",
+    "TopRight": "translate(100, 0) scale(-1,1)",
+    "BottomLeft": "translate(0,100) scale(1,-1)",
+    "GraphicSize": "100"
+  },
+  {
+    "Code": "405",
+    "GraphicID": "24",
+    "GraphicTypeCode": "2",
+    "GraphicData": "<path d=\"M0 28Q0 0 28 0H76L100 24V72Q100 100 72 100H24L0 76Z\" />",
+    "TopLeft": "",
+    "TopRight": "translate(100, 0) scale(-1,1)",
+    "BottomLeft": "translate(0,100) scale(1,-1)",
+    "GraphicSize": "100"
+  },
+  {
+    "Code": "406",
+    "GraphicID": "22",
+    "GraphicTypeCode": "1",
+    "GraphicData": "<path fill-rule=\"evenodd\" d=\"M0 0H100V80L80 100H0Z M14 14H86V74L74 86H14Z\" />",
+    "TopLeft": "",
+    "TopRight": "translate(100, 0) scale(-1,1)",
+    "BottomLeft": "translate(0,100) scale(1,-1)",
+    "GraphicSize": "100"
+  },
+  {
+    "Code": "407",
+    "GraphicID": "25",
+    "GraphicTypeCode": "2",
+    "GraphicData": "<path d=\"M0 0H100V80L80 100H0Z\" />",
+    "TopLeft": "",
+    "TopRight": "translate(100, 0) scale(-1,1)",
+    "BottomLeft": "translate(0,100) scale(1,-1)",
+    "GraphicSize": "100"
+  },
+  {
+    "Code": "408",
+    "GraphicID": "23",
+    "GraphicTypeCode": "1",
+    "GraphicData": "<path fill-rule=\"evenodd\" d=\"M0 36Q0 0 36 0H64Q100 0 100 36V64Q100 100 64 100H36Q0 100 0 64Z M14 36Q14 14 36 14H64Q86 14 86 36V64Q86 86 64 86H36Q14 86 14 64Z\" />",
+    "TopLeft": "",
+    "TopRight": "translate(100, 0) scale(-1,1)",
+    "BottomLeft": "translate(0,100) scale(1,-1)",
+    "GraphicSize": "100"
+  },
+  {
+    "Code": "409",
+    "GraphicID": "26",
+    "GraphicTypeCode": "2",
+    "GraphicData": "<path d=\"M0 36Q0 0 36 0H64Q100 0 100 36V64Q100 100 64 100H36Q0 100 0 64Z\" />",
+    "TopLeft": "",
+    "TopRight": "translate(100, 0) scale(-1,1)",
+    "BottomLeft": "translate(0,100) scale(1,-1)",
+    "GraphicSize": "100"
+  },
+  {
+    "Code": "410",
+    "GraphicID": "24",
+    "GraphicTypeCode": "1",
+    "GraphicData": "<path fill-rule=\"evenodd\" d=\"M0 0H76L100 24V100H24L0 76Z M14 14H70L86 30V86H30L14 70Z\" />",
+    "TopLeft": "",
+    "TopRight": "translate(100, 0) scale(-1,1)",
+    "BottomLeft": "translate(0,100) scale(1,-1)",
+    "GraphicSize": "100"
+  },
+  {
+    "Code": "411",
+    "GraphicID": "27",
+    "GraphicTypeCode": "2",
+    "GraphicData": "<path d=\"M0 0H76L100 24V100H24L0 76Z\" />",
+    "TopLeft": "",
+    "TopRight": "translate(100, 0) scale(-1,1)",
+    "BottomLeft": "translate(0,100) scale(1,-1)",
+    "GraphicSize": "100"
   }
 ]

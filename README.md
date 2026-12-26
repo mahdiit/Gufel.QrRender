@@ -4,7 +4,7 @@
 
 Based on [`QRCoder`](https://github.com/Shane32/QRCoder) [`nuget`](https://www.nuget.org/packages/QRCoder) package, this package exports qrcode as high quality verctor svg format with customization and templates. You can also export svg as png or pdf with helper services and tools.
 
-you can build high quality svg qrcode with 20 predefined template.
+Choose from [29 predefined templates](/Asset/template.md) to render an SVG QR code.
 
 | <img src="/Asset/template/13.png" width="60%" alt="13">  | <img src="/Asset/template/15.png" width="60%" alt="14"> |
 |:---:|:--:|

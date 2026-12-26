@@ -24,7 +24,7 @@ namespace Gufel.QrRender.SampleWebApi.Controllers
         /// <returns>The INKSCAPE_PATH configuration value or 'Not Found' if not set</returns>
         [HttpGet(Name = "GetByTemplateId")]
         public async Task<IActionResult> GetByTemplateId(
-            [Range(1, 19)] int templateId,
+            [Range(1, 29)] int templateId,
             [Required] UiExportType exportType,
             [Required] UiServiceType serviceType,
             [Required] string payload,

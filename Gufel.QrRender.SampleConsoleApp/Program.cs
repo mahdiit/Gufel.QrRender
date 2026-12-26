@@ -38,7 +38,7 @@ namespace Gufel.QrRender.SampleConsoleApp
             inkscape.ExportType([InkscapeExportTypes.pdf, InkscapeExportTypes.png]);
 
             var timer = Stopwatch.StartNew();
-            for (var i = 1; i <= 19; i++)
+            for (var i = 1; i <= 29; i++)
             {
                 Console.WriteLine($"--- Export {i} ---");
                 var svgPath = Path.Combine(dir.FullName, $"output-template-{i}.svg");

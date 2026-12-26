@@ -82,3 +82,25 @@ there is `QuietZonePixel` around the main barcode that makes the qrcode reader r
 | 16 | 17 | 18 |
 | <img src="/Asset/template/19.png" width="" alt="19">  | | |
 | 19 |  |  |
+
+## Additional templates
+
+| 20 · Cobalt Cut | 21 · Tea Leaf |
+|:---:|:---:|
+| ![Cobalt Cut](/Asset/template/20.png) | ![Tea Leaf](/Asset/template/21.png) |
+
+| 22 · Arcade | 23 · Portico |
+|:---:|:---:|
+| ![Arcade](/Asset/template/22.png) | ![Portico](/Asset/template/23.png) |
+
+| 24 · Glacier | 25 · Vinyl |
+|:---:|:---:|
+| ![Glacier](/Asset/template/24.png) | ![Vinyl](/Asset/template/25.png) |
+
+| 26 · Iris | 27 · Evergreen |
+|:---:|:---:|
+| ![Iris](/Asset/template/26.png) | ![Evergreen](/Asset/template/27.png) |
+
+| 28 · Meridian | 29 · Ember |
+|:---:|:---:|
+| ![Meridian](/Asset/template/28.png) | ![Ember](/Asset/template/29.png) |

@@ -66,11 +66,11 @@ namespace Gufel.QrRender.SampleWebApi.Controllers
         public string BallColor { get; init; }
 
         [Required]
-        [Range(0, 14)]
+        [Range(0, 24)]
         public byte Frame { get; init; }
 
         [Required]
-        [Range(0, 17)]
+        [Range(0, 27)]
         public byte Ball { get; init; }
     }
 
