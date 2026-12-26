@@ -1,8 +1,8 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using Gufel.QrRender.Models;
 using QRCoder;
 
-namespace Gufel.QrRender.SampleWebApi.Controllers
+namespace Gufel.QrRender.Api.Controllers
 {
     public record QrRenderByOption
     {

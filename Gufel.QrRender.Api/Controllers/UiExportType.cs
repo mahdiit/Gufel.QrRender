@@ -1,4 +1,4 @@
-namespace Gufel.QrRender.SampleWebApi.Controllers;
+namespace Gufel.QrRender.Api.Controllers;
 
 public enum UiExportType
 {

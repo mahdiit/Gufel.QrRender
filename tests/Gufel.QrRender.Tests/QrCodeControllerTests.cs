@@ -1,6 +1,6 @@
 using Gufel.QrRender.Providers.License;
 using Gufel.QrRender.Providers.Storage;
-using Gufel.QrRender.SampleWebApi.Controllers;
+using Gufel.QrRender.Api.Controllers;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;

@@ -9,7 +9,7 @@ using QRCoder;
 using System.ComponentModel.DataAnnotations;
 using System.Text;
 
-namespace Gufel.QrRender.SampleWebApi.Controllers
+namespace Gufel.QrRender.Api.Controllers
 {
     /// <summary>
     /// Controller for QR code related operations

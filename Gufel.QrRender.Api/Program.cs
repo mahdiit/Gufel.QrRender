@@ -4,7 +4,7 @@ using Gufel.QrRender.Providers.License;
 using Gufel.QrRender.Providers.Storage;
 using System.Text.Json.Serialization;
 
-namespace Gufel.QrRender.SampleWebApi
+namespace Gufel.QrRender.Api
 {
     public class Program
     {

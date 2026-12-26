@@ -1,15 +1,15 @@
-﻿@Gufel.QrRender.SampleWebApi_HostAddress = http://localhost:5133
+@Gufel.QrRender.Api_HostAddress = http://localhost:5133
 
 @templateId=15
 @payload=sample
 @level=H
 @exportType=Png 
 @serviceType=SkiaSharp
-GET {{Gufel.QrRender.SampleWebApi_HostAddress}}/qrcode?templateId={{templateId}}&payload={{payload}}&level={{level}}&exportType={{exportType}}&serviceType={{serviceType}}
+GET {{Gufel.QrRender.Api_HostAddress}}/qrcode?templateId={{templateId}}&payload={{payload}}&level={{level}}&exportType={{exportType}}&serviceType={{serviceType}}
 
 ###
 
-POST {{Gufel.QrRender.SampleWebApi_HostAddress}}/qrcode
+POST {{Gufel.QrRender.Api_HostAddress}}/qrcode
 Content-Type: application/json
 
 {

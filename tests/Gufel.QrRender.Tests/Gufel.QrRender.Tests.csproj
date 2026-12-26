@@ -16,7 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../Gufel.QrRender.Providers/Gufel.QrRender.Providers.csproj" />
-    <ProjectReference Include="../../Gufel.QrRender.SampleWebApi/Gufel.QrRender.SampleWebApi.csproj" />
+    <ProjectReference Include="../../Gufel.QrRender.Api/Gufel.QrRender.Api.csproj" />
   </ItemGroup>
 
 </Project>

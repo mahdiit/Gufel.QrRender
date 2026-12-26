@@ -19,17 +19,17 @@ WORKDIR /src
 COPY global.json Directory.Build.props ./
 COPY ["Gufel.QrRender.Models/Gufel.QrRender.Models.csproj", "Gufel.QrRender.Models/"]
 COPY ["Gufel.QrRender.Providers/Gufel.QrRender.Providers.csproj", "Gufel.QrRender.Providers/"]
-COPY ["Gufel.QrRender.SampleWebApi/Gufel.QrRender.SampleWebApi.csproj", "Gufel.QrRender.SampleWebApi/"]
-RUN dotnet restore "./Gufel.QrRender.SampleWebApi/Gufel.QrRender.SampleWebApi.csproj"
+COPY ["Gufel.QrRender.Api/Gufel.QrRender.Api.csproj", "Gufel.QrRender.Api/"]
+RUN dotnet restore "./Gufel.QrRender.Api/Gufel.QrRender.Api.csproj"
 
 COPY Gufel.QrRender.Models/ Gufel.QrRender.Models/
 COPY Gufel.QrRender.Providers/ Gufel.QrRender.Providers/
-COPY Gufel.QrRender.SampleWebApi/ Gufel.QrRender.SampleWebApi/
-RUN dotnet publish Gufel.QrRender.SampleWebApi/Gufel.QrRender.SampleWebApi.csproj \
+COPY Gufel.QrRender.Api/ Gufel.QrRender.Api/
+RUN dotnet publish Gufel.QrRender.Api/Gufel.QrRender.Api.csproj \
     -c $BUILD_CONFIGURATION --no-restore -o /app/publish \
     -p:UseAppHost=false -p:GeneratePackageOnBuild=false
 
 # This stage is used in production or when running from VS in regular mode (Default when not using the Debug configuration)
 FROM base AS final
 COPY --from=build /app/publish .
-ENTRYPOINT ["dotnet", "Gufel.QrRender.SampleWebApi.dll"]
+ENTRYPOINT ["dotnet", "Gufel.QrRender.Api.dll"]

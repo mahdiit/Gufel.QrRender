@@ -1,4 +1,4 @@
-﻿# Gufel Advanced QrCode Svg Render
+# Gufel Advanced QrCode Svg Render
 ![NuGet Version](https://img.shields.io/nuget/vpre/Gufel.QrRender)
 
 
@@ -46,14 +46,14 @@ Run these commands from the repository root with the .NET 10 SDK and Docker inst
 ```sh
 dotnet build Gufel.QrRender.slnx -c Release
 dotnet test --solution Gufel.QrRender.slnx -c Release --no-build
-docker build -f Gufel.QrRender.SampleWebApi/Dockerfile -t gufel-qrrender .
+docker build -f Gufel.QrRender.Api/Dockerfile -t gufel-qrrender .
 docker run --rm -p 127.0.0.1:8080:8080 gufel-qrrender
 ```
 
 Open [Swagger UI](http://127.0.0.1:8080/swagger) to try the sample API. The container includes Inkscape, Magick.NET and SkiaSharp.
 
 ## Sample:
-web api sample project found under folder: `Gufel.QrRender.SampleWebApi`
+web api sample project found under folder: `Gufel.QrRender.Api`
 
 console project found under folder: `Gufel.QrRender.SampleConsoleApp`
 

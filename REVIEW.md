@@ -504,7 +504,7 @@ Then drop `System.Drawing.Common` and `QRCoder` from Models; `Gufel.QrRender.Mod
 
 ### B17 — Sample Web API always fails on PNG/PDF
 
-**File:** `Gufel.QrRender.SampleWebApi/Controllers/QrCodeController.cs:90`
+**File:** `Gufel.QrRender.Api/Controllers/QrCodeController.cs:90`
 
 ```csharp
 var dir = new DirectoryInfo("wwwroot/_temp");
