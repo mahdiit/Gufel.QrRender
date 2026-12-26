@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.2
+
+### Fixed
+
+- [#2](https://github.com/mahdiit/Gufel.QrRender/issues/2) — QR codes now fit the requested `BoxSize` with equal margins, including when module widths are fractional. `GetGraphic` returns the requested size, excluding the quiet zone. SVG coordinates use a decimal point in every culture.
+- Centered the raster logo area at one quarter of the QR width and declared the image link namespace so XML readers can parse its bounds.
+
 ## 1.0.1
 
 ### Fixed
