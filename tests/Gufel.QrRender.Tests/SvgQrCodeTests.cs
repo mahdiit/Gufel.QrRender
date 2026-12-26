@@ -42,10 +42,10 @@ public class SvgQrCodeTests
     }
 
     [Theory]
-    [InlineData(120, 60, 32.25, 16.125, 48.375, 56.4375)]
-    [InlineData(60, 120, 16.125, 32.25, 56.4375, 48.375)]
-    [InlineData(120, 120, 32.25, 32.25, 48.375, 48.375)]
-    public void RasterLogoPreservesAspectRatioInsideCenteredQuarterWidthBounds(
+    [InlineData(120, 60, 25.8, 12.9, 51.6, 58.05)]
+    [InlineData(60, 120, 12.9, 25.8, 58.05, 51.6)]
+    [InlineData(120, 120, 25.8, 25.8, 51.6, 51.6)]
+    public void RasterLogoPreservesAspectRatioInsideCenteredLogoBounds(
         int logoWidth, int logoHeight, double expectedWidth, double expectedHeight, double expectedX, double expectedY)
     {
         using var logo = new SKBitmap(logoWidth, logoHeight);
@@ -109,8 +109,8 @@ public class SvgQrCodeTests
             var maxX = redPixels.Max(p => p.X);
             var minY = redPixels.Min(p => p.Y);
             var maxY = redPixels.Max(p => p.Y);
-            Assert.InRange(maxX - minX + 1, 31, 33);
-            Assert.InRange(maxY - minY + 1, 15, 17);
+            Assert.InRange(maxX - minX + 1, 25, 27);
+            Assert.InRange(maxY - minY + 1, 12, 14);
             var expectedCenter = option.QuietZone + option.BoxSize / 2.0;
             Assert.InRange((minX + maxX) / 2.0, expectedCenter - 1, expectedCenter + 1);
             Assert.InRange((minY + maxY) / 2.0, expectedCenter - 1, expectedCenter + 1);
@@ -198,6 +198,44 @@ public class SvgQrCodeTests
     }
 
     [Theory]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(6)]
+    [InlineData(7)]
+    [InlineData(8)]
+    [InlineData(15)]
+    [InlineData(19)]
+    public void LogoPresetsDecodeToOriginalPayload(int templateId)
+    {
+        LicenseManager.SetLicense(LicenseType.OpenSource);
+        using var data = QRCodeGenerator.GenerateQrCode(Payload, QRCodeGenerator.ECCLevel.M);
+        using var renderer = new SvgQrCode(new StaticResourceRepository(new LogoLoader(new StaticLogoRepository())));
+        renderer.SetQRCodeData(data);
+
+        var (svg, _) = renderer.GetGraphic(templateId);
+
+        Assert.Equal(Payload, DecodeSvg(svg));
+    }
+
+    [Theory]
+    [InlineData(Payload, QRCodeGenerator.ECCLevel.M)]
+    [InlineData(Payload, QRCodeGenerator.ECCLevel.H)]
+    [InlineData("https://example.com", QRCodeGenerator.ECCLevel.M)]
+    [InlineData("https://example.com", QRCodeGenerator.ECCLevel.H)]
+    public void Template6DecodesToOriginalPayload(string payload, QRCodeGenerator.ECCLevel ecc)
+    {
+        LicenseManager.SetLicense(LicenseType.OpenSource);
+        using var data = QRCodeGenerator.GenerateQrCode(payload, ecc);
+        using var renderer = new SvgQrCode(new StaticResourceRepository(new LogoLoader(new StaticLogoRepository())));
+        renderer.SetQRCodeData(data);
+
+        var (svg, _) = renderer.GetGraphic(6);
+
+        Assert.Equal(payload, DecodeSvg(svg));
+    }
+
+    [Theory]
     [InlineData(0)]
     [InlineData(1)]
     public void FractionalCoordinatesAreCultureIndependent(byte body)
@@ -222,7 +260,7 @@ public class SvgQrCodeTests
             Assert.Equal(129, (int)maskFill.Attribute("width")!);
             Assert.Equal(129, (int)maskFill.Attribute("height")!);
             var logo = document.Descendants(Svg + "path").Single(p => (string?)p.Attribute("id") == "mark");
-            Assert.Equal("translate(48.375,48.375) scale(0.3225, 0.3225)", (string?)logo.Parent!.Attribute("transform"));
+            Assert.Equal("translate(51.6,51.6) scale(0.258, 0.258)", (string?)logo.Parent!.Attribute("transform"));
         }
         finally
         {
@@ -287,7 +325,7 @@ public class SvgQrCodeTests
 
             Assert.Equal(expected, actual);
             var logo = XElement.Parse(actual).Descendants(Svg + "path").Single(p => (string?)p.Attribute("id") == "mark");
-            Assert.Equal("translate(48.375,48.375) scale(0.3225, 0.3225)", (string?)logo.Parent!.Attribute("transform"));
+            Assert.Equal("translate(51.6,51.6) scale(0.258, 0.258)", (string?)logo.Parent!.Attribute("transform"));
         }
         finally
         {
@@ -329,9 +367,9 @@ public class SvgQrCodeTests
 
             Assert.Equal(expected, actual);
             var image = Assert.Single(XElement.Parse(actual).Descendants(Svg + "image"));
-            Assert.Equal("translate(48.375,56.4375)", (string?)image.Parent!.Attribute("transform"));
-            Assert.Equal("32.25", (string?)image.Attribute("width"));
-            Assert.Equal("16.125", (string?)image.Attribute("height"));
+            Assert.Equal("translate(51.6,58.05)", (string?)image.Parent!.Attribute("transform"));
+            Assert.Equal("25.8", (string?)image.Attribute("width"));
+            Assert.Equal("12.9", (string?)image.Attribute("height"));
         }
         finally
         {

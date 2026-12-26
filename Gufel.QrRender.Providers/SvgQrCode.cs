@@ -16,6 +16,7 @@ public sealed class SvgQrCode(IResourceRepository storage)
     private const string LinearGradientSvg = "<defs><linearGradient gradientTransform=\"rotate(90)\" id=\"grad\"><stop offset=\"5%\" stop-color=\"{0}\" /><stop offset=\"95%\" stop-color=\"{1}\" /></linearGradient>";
     private const string RadialGradientSvg = "<defs><radialGradient id=\"grad\"><stop offset=\"5%\" stop-color=\"{0}\" /><stop offset=\"95%\" stop-color=\"{1}\" /></radialGradient>";
     private const string GradientMaskPixel = "<rect x=\"0\" y=\"0\" width=\"{0}\" height=\"{1}\" fill=\"url(#grad)\" mask=\"url(#gmask)\" />";
+    private const double LogoBoxRatio = 0.20;
 
     private static string PositionGraphic(double x, double y, double scale, string graphic)
     {
@@ -92,10 +93,10 @@ public sealed class SvgQrCode(IResourceRepository storage)
     {
         if (option.Logo == null) return;
 
-        var logoBoxSize = option.BoxSize / 4.0;
-        var pos = (option.BoxSize - logoBoxSize) / 2;
+        var logoBoxSize = option.BoxSize * LogoBoxRatio;
         if (option.Logo.IsSvg)
         {
+            var pos = (option.BoxSize - logoBoxSize) / 2;
             var scaleSize = logoBoxSize / option.Logo.LogoSize.Width;
             svgFile.AppendLine(PositionGraphic(pos, pos, scaleSize, option.Logo.Data));
             return;
@@ -107,8 +108,8 @@ public sealed class SvgQrCode(IResourceRepository storage)
         var scale = hasValidSize ? logoBoxSize / Math.Max(sourceWidth, sourceHeight) : 1;
         var logoWidth = hasValidSize ? sourceWidth * scale : logoBoxSize;
         var logoHeight = hasValidSize ? sourceHeight * scale : logoBoxSize;
-        var x = pos + (logoBoxSize - logoWidth) / 2;
-        var y = pos + (logoBoxSize - logoHeight) / 2;
+        var x = (option.BoxSize - logoWidth) / 2;
+        var y = (option.BoxSize - logoHeight) / 2;
 
         svgFile.AppendLine(string.Format(CultureInfo.InvariantCulture, LogoHolder, x, y, logoWidth, logoHeight, option.Logo.Data));
     }
