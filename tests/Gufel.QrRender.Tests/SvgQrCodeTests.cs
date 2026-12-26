@@ -671,6 +671,120 @@ public class SvgQrCodeTests
         }
     }
 
+    [Fact]
+    public void RootDeclaresAccessibleImageRoleAndTitle()
+    {
+        var root = XElement.Parse(Render(new QrRenderOption(128)).SvgContent);
+
+        Assert.Equal("img", (string?)root.Attribute("role"));
+        Assert.Equal("QR code", root.Element(Svg + "title")?.Value);
+    }
+
+    [Fact]
+    public void ResizedRootViewportDecodesToSamePayload()
+    {
+        LicenseManager.SetLicense(LicenseType.OpenSource);
+        using var data = QRCodeGenerator.GenerateQrCode(Payload, QRCodeGenerator.ECCLevel.M);
+        using var renderer = new SvgQrCode(new StaticResourceRepository(new LogoLoader(new StaticLogoRepository())));
+        renderer.SetQRCodeData(data);
+        var (svg, _) = renderer.GetGraphic(1);
+        var root = XElement.Parse(svg);
+        Assert.Equal("0 0 2120 2120", (string?)root.Attribute("viewBox"));
+
+        root.SetAttributeValue("width", 1060);
+        root.SetAttributeValue("height", 1060);
+        var resized = root.ToString(SaveOptions.DisableFormatting);
+
+        Assert.Equal(Payload, DecodeSvg(svg));
+        Assert.Equal(Payload, DecodeSvg(resized));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(128)]
+    [InlineData(255)]
+    public void BackgroundAlphaIsPreservedInSvgAndRasterizedPixels(int alpha)
+    {
+        var option = new QrRenderOption(128);
+        option.Colors.Background = Color.FromArgb(alpha, 255, 0, 0);
+        var root = XElement.Parse(Render(option).SvgContent);
+        var background = root.Element(Svg + "rect")!;
+        Assert.Equal("rgb(255, 0, 0)", (string?)background.Attribute("fill"));
+        if (alpha == 255)
+            Assert.Null(background.Attribute("fill-opacity"));
+        else
+            Assert.Equal((alpha / 255d).ToString(CultureInfo.InvariantCulture), (string?)background.Attribute("fill-opacity"));
+
+        var pixel = RenderPixelAt(root.ToString(SaveOptions.DisableFormatting), 0, 0);
+
+        Assert.InRange((int)pixel.Alpha, Math.Max(0, alpha - 1), Math.Min(255, alpha + 1));
+    }
+
+    [Theory]
+    [InlineData(QrColorType.LinearGradient, "linearGradient")]
+    [InlineData(QrColorType.RadialGradient, "radialGradient")]
+    public void GradientStopsPreserveColorAlpha(QrColorType type, string gradientName)
+    {
+        var option = new QrRenderOption(129);
+        option.Colors.BackgroundType = type;
+        option.Colors.Body = Color.FromArgb(128, 0, 0, 255);
+        option.Colors.Gradient = Color.FromArgb(64, 255, 0, 0);
+
+        var document = XDocument.Parse(Render(option).SvgContent);
+        var stops = document.Descendants(Svg + gradientName).Single().Elements(Svg + "stop").ToArray();
+
+        Assert.Equal("rgb(0, 0, 255)", (string?)stops[0].Attribute("stop-color"));
+        Assert.Equal((128 / 255d).ToString(CultureInfo.InvariantCulture), (string?)stops[0].Attribute("stop-opacity"));
+        Assert.Equal("rgb(255, 0, 0)", (string?)stops[1].Attribute("stop-color"));
+        Assert.Equal((64 / 255d).ToString(CultureInfo.InvariantCulture), (string?)stops[1].Attribute("stop-opacity"));
+    }
+
+    [Fact]
+    public void PaintedModulesAndEyesPreserveColorAlpha()
+    {
+        var option = new QrRenderOption(129);
+        option.Colors.Body = Color.FromArgb(128, 0, 0, 255);
+        option.Eyes.SetFrameColor(Color.FromArgb(64, 0, 255, 0));
+
+        var document = XDocument.Parse(Render(option).SvgContent);
+        var pixelLayer = document.Descendants(Svg + "g").Single(g => HasGeneratedId(g, "PixelLayer"));
+        var pixel = pixelLayer.Elements(Svg + "rect").First();
+        Assert.Equal("rgb(0, 0, 255)", (string?)pixel.Attribute("fill"));
+        Assert.Equal((128 / 255d).ToString(CultureInfo.InvariantCulture), (string?)pixel.Attribute("fill-opacity"));
+
+        var eyeFrames = document.Descendants(Svg + "g").Single(g => HasGeneratedId(g, "EyeFrames"));
+        var frameGroup = eyeFrames.Descendants(Svg + "g").First(g => g.Attribute("style") != null);
+        Assert.Contains("rgb(0, 255, 0)", (string?)frameGroup.Attribute("style"));
+        Assert.Equal((64 / 255d).ToString(CultureInfo.InvariantCulture), (string?)frameGroup.Attribute("fill-opacity"));
+    }
+
+    [Fact]
+    public void EquivalentBoxSizeConstructionPathsRenderIdenticalViewport()
+    {
+        var constructed = XElement.Parse(Render(new QrRenderOption(2000)).SvgContent);
+        var initialized = XElement.Parse(Render(new QrRenderOption { BoxSize = 2000 }).SvgContent);
+
+        Assert.Equal("0 0 2280 2280", (string?)initialized.Attribute("viewBox"));
+        Assert.Equal("2280", (string?)initialized.Attribute("width"));
+        Assert.Equal("translate(140,140)", (string?)initialized.Element(Svg + "g")!.Attribute("transform"));
+        Assert.Equal((string?)constructed.Attribute("viewBox"), (string?)initialized.Attribute("viewBox"));
+        Assert.Equal((string?)constructed.Element(Svg + "g")!.Attribute("transform"),
+            (string?)initialized.Element(Svg + "g")!.Attribute("transform"));
+    }
+
+    private static SKColor RenderPixelAt(string svg, int x, int y)
+    {
+        var root = XElement.Parse(svg);
+        var width = (int)root.Attribute("width")!;
+        var height = (int)root.Attribute("height")!;
+        using var image = new SKSvg();
+        using var bitmap = new SKBitmap(width, height, SKColorType.Bgra8888, SKAlphaType.Premul);
+        using var canvas = new SKCanvas(bitmap);
+        canvas.Clear(SKColors.Transparent);
+        canvas.DrawPicture(image.FromSvg(svg)!);
+        return bitmap.GetPixel(x, y);
+    }
+
     private static string Render(QrColorType type, Color? gradient, bool includeEyes, string payload = Payload)
     {
         var option = new QrRenderOption();

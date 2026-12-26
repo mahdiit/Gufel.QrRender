@@ -2,11 +2,17 @@
 
 public class QrRenderOption(int boxSize = 512)
 {
+    private int? _quietZone;
+
     public byte Body { get; set; }
 
     public int BoxSize { get; init; } = boxSize;
 
-    public int QuietZone { get; set; } = Convert.ToInt32(Math.Floor(boxSize * 0.07));
+    public int QuietZone
+    {
+        get => _quietZone ?? Convert.ToInt32(Math.Floor(BoxSize * 0.07));
+        set => _quietZone = value;
+    }
 
     public QrEyes Eyes { get; init; } = new();
 
