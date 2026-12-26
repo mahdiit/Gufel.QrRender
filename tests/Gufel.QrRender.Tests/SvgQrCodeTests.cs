@@ -45,6 +45,31 @@ public class SvgQrCodeTests
         Assert.Equal(128, pixels.Max(p => (double)p.Attribute("y")! + (double)p.Attribute("height")!), 10);
     }
 
+    [Fact]
+    public void NullResourceRepositoryIsRejectedAtConstruction()
+    {
+        var error = Assert.Throws<ArgumentNullException>("storage", () => new SvgQrCode(null!));
+
+        Assert.Equal("storage", error.ParamName);
+    }
+
+    [Fact]
+    public void ValidResourceRepositoryRendersThroughBothOverloads()
+    {
+        LicenseManager.SetLicense(LicenseType.OpenSource);
+        using var data = QRCodeGenerator.GenerateQrCode(Payload, QRCodeGenerator.ECCLevel.M);
+        using var renderer = new SvgQrCode(new StaticResourceRepository(new LogoLoader(new StaticLogoRepository())));
+        renderer.SetQRCodeData(data);
+
+        var byTemplate = renderer.GetGraphic(1);
+        var byOption = renderer.GetGraphic(new QrRenderOption(128));
+
+        Assert.Equal(2000, byTemplate.BoxSize);
+        Assert.Equal(Payload, DecodeSvg(byTemplate.SvgContent));
+        Assert.Equal(128, byOption.BoxSize);
+        Assert.Equal(Payload, DecodeSvg(byOption.SvgContent));
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
@@ -595,6 +620,20 @@ public class SvgQrCodeTests
     {
         var error = Assert.Throws<ArgumentException>("option", () => Render(type, null, includeEyes));
         Assert.Contains("Colors.Gradient", error.Message);
+    }
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(255)]
+    public void UnsupportedBackgroundTypeIsRejected(int backgroundType)
+    {
+        var option = new QrRenderOption(128);
+        option.Colors.BackgroundType = (QrColorType)backgroundType;
+        option.Colors.Gradient = Color.Blue;
+
+        var error = Assert.Throws<ArgumentOutOfRangeException>("option", () => Render(option));
+
+        Assert.Contains("BackgroundType", error.Message);
     }
 
     [Theory]
