@@ -44,11 +44,43 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          # Full history so the PR base commit is available for the diff below.
+          fetch-depth: 0
+
+      - name: Detect Docker-related changes
+        id: changes
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [[ "${EVENT_NAME}" != "pull_request" ]]; then
+            echo "run=true" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+          if git diff --quiet "${BASE_SHA}"...HEAD -- \
+            .dockerignore \
+            .github/workflows/ci.yml \
+            Directory.Build.props \
+            Directory.Packages.props \
+            global.json \
+            Gufel.QrRender.Api \
+            Gufel.QrRender.Models \
+            Gufel.QrRender.Providers; then
+            echo "No Docker-related changes; skipping container build."
+            echo "run=false" >> "${GITHUB_OUTPUT}"
+          else
+            echo "Docker-related changes detected; running container build."
+            echo "run=true" >> "${GITHUB_OUTPUT}"
+          fi
 
       - name: Set up Docker Buildx
+        if: steps.changes.outputs.run == 'true'
         uses: docker/setup-buildx-action@v4
 
       - name: Build container image
+        if: steps.changes.outputs.run == 'true'
         uses: docker/build-push-action@v7
         with:
           context: .
