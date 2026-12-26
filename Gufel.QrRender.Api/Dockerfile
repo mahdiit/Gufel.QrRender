@@ -16,7 +16,7 @@ EXPOSE 8081
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
-COPY global.json Directory.Build.props ./
+COPY global.json Directory.Build.props Directory.Packages.props ./
 COPY ["Gufel.QrRender.Models/Gufel.QrRender.Models.csproj", "Gufel.QrRender.Models/"]
 COPY ["Gufel.QrRender.Providers/Gufel.QrRender.Providers.csproj", "Gufel.QrRender.Providers/"]
 COPY ["Gufel.QrRender.Api/Gufel.QrRender.Api.csproj", "Gufel.QrRender.Api/"]
@@ -31,5 +31,8 @@ RUN dotnet publish Gufel.QrRender.Api/Gufel.QrRender.Api.csproj \
 
 # This stage is used in production or when running from VS in regular mode (Default when not using the Debug configuration)
 FROM base AS final
+LABEL org.opencontainers.image.source="https://github.com/mahdiit/Gufel.QrRender"
+LABEL org.opencontainers.image.description="ASP.NET Core sample API for rendering and exporting Gufel.QrRender QR codes"
+LABEL org.opencontainers.image.licenses="GPL-3.0-only"
 COPY --from=build /app/publish .
 ENTRYPOINT ["dotnet", "Gufel.QrRender.Api.dll"]
