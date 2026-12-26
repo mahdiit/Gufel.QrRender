@@ -153,6 +153,65 @@ public class StaticResourceRepositoryTests
         Assert.NotEqual((byte)99, second.Eyes.UpperLeft.Frame);
     }
 
+    [Fact]
+    public void TemplateDeserializationDistinguishesOmittedQuietZoneFromZero()
+    {
+        var omitted = JsonSerializer.Deserialize<TemplateDataItem>("{}", JsonOptions)!;
+        var zero = JsonSerializer.Deserialize<TemplateDataItem>("""{ "QuietZonePixel": 0 }""", JsonOptions)!;
+
+        Assert.Null((object?)omitted.QuietZonePixel);
+        Assert.Equal(0, (int?)zero.QuietZonePixel);
+    }
+
+    [Fact]
+    public void OmittedQuietZonePixelUsesDefaultMargin()
+    {
+        var repository = CreateTemplateRepository("""{ "Code": 1 }""");
+
+        var option = repository.GetTemplate(1);
+
+        var expected = new QrRenderOption(2000).QuietZone;
+        Assert.Equal(140, expected);
+        Assert.Equal(expected, option.QuietZone);
+    }
+
+    [Fact]
+    public void ExplicitZeroQuietZonePixelIsPreserved()
+    {
+        var repository = CreateTemplateRepository("""{ "Code": 1, "QuietZonePixel": 0 }""");
+
+        Assert.Equal(0, repository.GetTemplate(1).QuietZone);
+    }
+
+    [Theory]
+    [InlineData("60", 60)]
+    [InlineData("400", 400)]
+    public void PositiveQuietZonePixelOverridesDefaultMargin(string rawValue, int expected)
+    {
+        var repository = CreateTemplateRepository(
+            $$"""{ "Code": 1, "QuietZonePixel": {{rawValue}} }""");
+
+        Assert.Equal(expected, repository.GetTemplate(1).QuietZone);
+    }
+
+    [Theory]
+    [InlineData("-1", -1)]
+    [InlineData("\"-60\"", -60)]
+    public void NegativeQuietZonePixelFallsBackToDefaultMargin(string rawValue, int _)
+    {
+        var repository = CreateTemplateRepository(
+            $$"""{ "Code": 1, "QuietZonePixel": {{rawValue}} }""");
+
+        Assert.Equal(new QrRenderOption(2000).QuietZone, repository.GetTemplate(1).QuietZone);
+    }
+
+    private static StaticResourceRepository CreateTemplateRepository(params string[] templatesJson)
+    {
+        var templates = JsonSerializer.Deserialize<IReadOnlyList<TemplateDataItem>>(
+            "[" + string.Join(",", templatesJson) + "]", JsonOptions)!;
+        return new StaticResourceRepository(new LogoLoader(new StaticLogoRepository()), [], templates);
+    }
+
     private sealed class CountingLogoRepository(ILogoRepository inner) : ILogoRepository
     {
         public int LoadCount { get; private set; }
