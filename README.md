@@ -8,7 +8,7 @@ Choose from [29 predefined templates](https://github.com/mahdiit/Gufel.QrRender/
 
 Version 2.0.0 requires .NET 10. Custom raster logos can be PNG, JPEG, GIF, BMP, WebP or TIFF.
 
-| <img src="https://raw.githubusercontent.com/mahdiit/Gufel.QrRender/master/Asset/template/13.png" width="60%" alt="13">  | <img src="https://raw.githubusercontent.com/mahdiit/Gufel.QrRender/master/Asset/template/15.png" width="60%" alt="15"> |
+| ![13](https://raw.githubusercontent.com/mahdiit/Gufel.QrRender/master/Asset/template/13.png)  | ![15](https://raw.githubusercontent.com/mahdiit/Gufel.QrRender/master/Asset/template/15.png) |
 |:---:|:--:|
 
 ## Installation
