@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.28
+
+### Added
+
+- [#34](https://github.com/mahdiit/Gufel.QrRender/issues/34) — `StaticResourceRepository` now implements `IResourceCatalog`, exposing the 29 built-in template IDs and names, supported frame, ball, and body graphic IDs, and membership checks for validation. Version 1 design packs can add entries with nonconsecutive IDs without replacing the embedded presets; unsupported pack versions and templates that reference missing graphic IDs fail with actionable errors while the built-in catalog remains usable. The sample console now enumerates the catalog and the sample API validates template, body, frame, and ball IDs against it instead of hardcoded ranges.
+
 ## 2.0.27
 
 ### Fixed
