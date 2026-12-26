@@ -10,7 +10,7 @@
 		<PackageId>Gufel.QrRender</PackageId>
 		<Title>Gufel Advanced QrCode Svg Render</Title>
 		<Authors>mahdiit</Authors>
-		<Version>1.0.0</Version>
+		<Version>1.0.1</Version>
 		<Description>This project provides a flexible and extensible for building and exporting vectorized qrcode (svg, pdf) and png that support template and customization</Description>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
 		<RepositoryUrl>https://github.com/mahdiit/Gufel.QrRender</RepositoryUrl>
@@ -18,7 +18,7 @@
 		<PackageIcon>qrcode.jpg</PackageIcon>
 		<PackageLicenseFile>License.md</PackageLicenseFile>
 		<PackageProjectUrl>https://github.com/mahdiit/Gufel.QrRender</PackageProjectUrl>
-		<PackageReleaseNotes Condition="'$(Configuration)|$(Platform)' == 'Release|AnyCPU'">Init public version</PackageReleaseNotes>
+		<PackageReleaseNotes>Linear and radial gradients now throw ArgumentException when Colors.Gradient is missing, preventing malformed SVG (#1).</PackageReleaseNotes>
 		<Copyright>Mehdi Yousefi</Copyright>
 		<PackageRequireLicenseAcceptance>True</PackageRequireLicenseAcceptance>
 	</PropertyGroup>
