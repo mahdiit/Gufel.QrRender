@@ -12,7 +12,20 @@ namespace Gufel.QrRender.Api
         {
             var builder = WebApplication.CreateBuilder(args);
 
-            LicenseManager.SetLicense(LicenseType.OpenSource);
+            var licenseTypeValue = builder.Configuration["LICENSE_TYPE"] ?? builder.Configuration["LicenseType"];
+            var licenseType = LicenseType.OpenSource;
+            if (!string.IsNullOrWhiteSpace(licenseTypeValue) &&
+                (!Enum.TryParse(licenseTypeValue, ignoreCase: true, out licenseType) || !Enum.IsDefined(licenseType)))
+            {
+                throw new InvalidOperationException(
+                    $"Invalid LICENSE_TYPE value '{licenseTypeValue}'. Supported values: {string.Join(", ", Enum.GetNames<LicenseType>())}.");
+            }
+
+            var licenseKey = builder.Configuration["LICENSE_KEY"]
+                ?? builder.Configuration["LICENSE"]
+                ?? builder.Configuration["License"];
+
+            LicenseManager.SetLicense(licenseType, licenseKey);
 
             // Add services to the container.
 

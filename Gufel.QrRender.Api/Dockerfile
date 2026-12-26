@@ -7,6 +7,8 @@ RUN apt-get update && \
     apt-get install -y --no-install-recommends inkscape && \
     rm -rf /var/lib/apt/lists/*
 ENV INKSCAPE_PATH=/usr/bin/inkscape
+ENV LICENSE_TYPE=OpenSource
+ENV LICENSE_KEY=""
 USER $APP_UID
 EXPOSE 8080
 EXPOSE 8081

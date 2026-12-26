@@ -52,6 +52,8 @@ docker build -f Gufel.QrRender.Api/Dockerfile -t gufel-qrrender .
 docker run --rm -p 127.0.0.1:8080:8080 gufel-qrrender
 ```
 
+The API reads its license from the `LICENSE_TYPE` and `LICENSE_KEY` environment variables. `LICENSE_TYPE` defaults to `OpenSource`; for commercial use pass `-e LICENSE_TYPE=Commercial -e LICENSE_KEY=<your-license-key>`.
+
 Open [Swagger UI](http://127.0.0.1:8080/swagger) to try the sample API. The container includes Inkscape, Magick.NET and SkiaSharp.
 
 ## Sample:
