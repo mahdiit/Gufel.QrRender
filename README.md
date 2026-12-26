@@ -7,7 +7,7 @@ Based on [`QRCoder`](https://github.com/Shane32/QRCoder) [`nuget`](https://www.n
 
 Choose from [29 predefined templates](https://github.com/mahdiit/Gufel.QrRender/blob/master/Asset/template.md) to render an SVG QR code.
 
-Version 2.0.0 requires .NET 10. Custom raster logos can be PNG, JPEG, GIF, BMP, WebP or TIFF.
+Version 2.0.0 requires .NET 10. Custom raster logos can be PNG, JPEG, GIF, BMP, WebP or TIFF. Raster logos are resized to fit within 512 pixels on their longest side when embedded, and source images larger than 8192 pixels on either side are rejected.
 
 | ![13](https://raw.githubusercontent.com/mahdiit/Gufel.QrRender/master/Asset/template/13.png)  | ![15](https://raw.githubusercontent.com/mahdiit/Gufel.QrRender/master/Asset/template/15.png) |
 |:---:|:--:|

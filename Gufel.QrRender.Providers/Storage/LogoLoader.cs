@@ -11,6 +11,8 @@ namespace Gufel.QrRender.Providers.Storage;
 public sealed class LogoLoader(ILogoRepository logoRepository) : ILogoLoader
 {
     private const int MaxSvgLogoCharacters = 1_000_000;
+    private const int MaxRasterLogoDimension = 512;
+    private const int MaxRasterInputDimension = 8192;
     private static readonly char[] SvgViewBoxSeparators = [',', ' ', '\t', '\r', '\n', '\f'];
     private readonly ConcurrentDictionary<string, QrLogo> _embeddedLogoCache = new(StringComparer.Ordinal);
 
@@ -44,7 +46,22 @@ public sealed class LogoLoader(ILogoRepository logoRepository) : ILogoLoader
             _ => throw new InvalidDataException("Unsupported raster logo format.")
         };
 
+        var info = new MagickImageInfo(imageData);
+        if (info.Width == 0 || info.Height == 0)
+            throw new InvalidDataException("Raster logo dimensions must be positive.");
+
+        if (info.Width > MaxRasterInputDimension || info.Height > MaxRasterInputDimension)
+            throw new InvalidDataException(
+                $"Raster logo dimensions {info.Width}x{info.Height} exceed the supported maximum of " +
+                $"{MaxRasterInputDimension}x{MaxRasterInputDimension} pixels.");
+
         using var images = new MagickImageCollection(imageData);
+        if (Math.Max(info.Width, info.Height) > MaxRasterLogoDimension)
+        {
+            foreach (var frame in images)
+                frame.Resize(MaxRasterLogoDimension, MaxRasterLogoDimension);
+        }
+
         return new QrLogo
         {
             Data = $"data:{mimeType};base64,{Convert.ToBase64String(images.ToByteArray(format.Value))}",

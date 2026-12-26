@@ -31,6 +31,66 @@ public class LogoLoaderTests
         Assert.Equal(format, decoded.Format);
     }
 
+    [Theory]
+    [InlineData(1024, 512, 512, 256)]
+    [InlineData(300, 1200, 128, 512)]
+    [InlineData(2048, 2048, 512, 512)]
+    [InlineData(500, 400, 500, 400)]
+    [InlineData(512, 512, 512, 512)]
+    public void RasterLogoIsDownscaledToMaximumDimensionPreservingAspectRatio(
+        int width, int height, int expectedWidth, int expectedHeight)
+    {
+        using var image = new MagickImage(MagickColors.Red, (uint)width, (uint)height);
+        var loader = new LogoLoader(new RasterRepository(image.ToByteArray(MagickFormat.Png)));
+
+        var logo = loader.Load("logo");
+
+        Assert.NotNull(logo);
+        Assert.False(logo.IsSvg);
+        Assert.Equal(new System.Drawing.SizeF(expectedWidth, expectedHeight), logo.LogoSize);
+        const string prefix = "data:image/png;base64,";
+        Assert.StartsWith(prefix, logo.Data);
+        using var decoded = new MagickImage(Convert.FromBase64String(logo.Data[prefix.Length..]));
+        Assert.Equal((uint)expectedWidth, decoded.Width);
+        Assert.Equal((uint)expectedHeight, decoded.Height);
+        var color = decoded.GetPixels().GetPixel(expectedWidth / 2, expectedHeight / 2).ToColor();
+        Assert.NotNull(color);
+        Assert.True(color.R > 200 && color.G < 50 && color.B < 50);
+    }
+
+    [Theory]
+    [InlineData(8193, 16)]
+    [InlineData(16, 8193)]
+    public void RasterLogoExceedingInputDimensionLimitIsRejectedBeforeDecoding(int width, int height)
+    {
+        using var image = new MagickImage(MagickColors.Red, (uint)width, (uint)height);
+        var loader = new LogoLoader(new RasterRepository(image.ToByteArray(MagickFormat.Png)));
+
+        var error = Assert.Throws<InvalidDataException>(() => loader.Load("logo"));
+
+        Assert.Contains(width.ToString(), error.Message);
+        Assert.Contains(height.ToString(), error.Message);
+        Assert.Contains("8192", error.Message);
+    }
+
+    [Fact]
+    public void OversizedHighDetailRasterLogoKeepsEmbeddedOutputBounded()
+    {
+        using var image = new MagickImage(MagickColors.Gray, 1024, 1024);
+        image.AddNoise(NoiseType.Random);
+        var sourceBytes = image.ToByteArray(MagickFormat.Png);
+        var loader = new LogoLoader(new RasterRepository(sourceBytes));
+
+        var logo = loader.Load("logo");
+
+        Assert.NotNull(logo);
+        Assert.Equal(new System.Drawing.SizeF(512, 512), logo.LogoSize);
+        Assert.True(logo.Data.Length < 2_000_000,
+            $"Embedded oversized logo should stay bounded, but was {logo.Data.Length} characters.");
+        Assert.True(logo.Data.Length < (sourceBytes.Length * 4 / 3) + 100,
+            $"Downscaled logo output ({logo.Data.Length}) should be smaller than the full-resolution input ({sourceBytes.Length} bytes).");
+    }
+
     [Fact]
     public void RejectsSvgPassedAsRaster()
     {

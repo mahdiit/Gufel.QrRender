@@ -720,6 +720,40 @@ public class SvgQrCodeTests
     }
 
     [Fact]
+    public void CrispEdgesAreScopedToBodyModules()
+    {
+        var root = XElement.Parse(RenderTemplate(3));
+
+        Assert.Null(root.Attribute("shape-rendering"));
+        var pixelLayer = root.Descendants(Svg + "g").Single(g => HasGeneratedId(g, "PixelLayer"));
+        Assert.Equal("crispEdges", (string?)pixelLayer.Attribute("shape-rendering"));
+        Assert.All(
+            root.Descendants(Svg + "g").Where(g => HasGeneratedId(g, "EyeFrames") || HasGeneratedId(g, "EyeBall")),
+            g => Assert.Null(g.Attribute("shape-rendering")));
+        Assert.False(pixelLayer.Descendants(Svg + "image").Any());
+    }
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(6)]
+    public void CurvedFinderPatternsRenderWithAntiAliasing(int templateId)
+    {
+        var svg = RenderTemplate(templateId);
+        using var image = new SKSvg();
+        using var bitmap = new SKBitmap(2120, 2120, SKColorType.Bgra8888, SKAlphaType.Opaque);
+        using var canvas = new SKCanvas(bitmap);
+        canvas.DrawPicture(image.FromSvg(svg)!);
+
+        var colors = new HashSet<SKColor>();
+        for (var y = 60; y < 620; y++)
+        for (var x = 60; x < 620; x++)
+            colors.Add(bitmap.GetPixel(x, y));
+
+        Assert.True(colors.Count > 50,
+            $"Template {templateId} finder rendered with only {colors.Count} colors; curved edges should be antialiased.");
+    }
+
+    [Fact]
     public void ResizedRootViewportDecodesToSamePayload()
     {
         LicenseManager.SetLicense(LicenseType.OpenSource);

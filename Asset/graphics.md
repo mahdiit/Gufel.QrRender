@@ -1,5 +1,5 @@
 # Graphics
-there are tree types of graphics as static resource manager, 
+there are three types of graphics as static resource manager,
 this resource can be extended or use a custom resource manager. below is data from the static resource manager
 
 ## How were graphics resolved?

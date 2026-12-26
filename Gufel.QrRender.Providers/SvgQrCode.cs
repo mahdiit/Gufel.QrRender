@@ -86,7 +86,7 @@ public sealed class SvgQrCode : AbstractQRCode, IDisposable
         var pixelsPerModule = boxSize / (double)boxCount;
 
         var svgSizeAttributes = string.Create(CultureInfo.InvariantCulture, $"width=\"{option.ViewWidth}\" height=\"{option.ViewWidth}\"");
-        var svgFile = new StringBuilder(string.Create(CultureInfo.InvariantCulture, $"""<svg version="1.1" baseProfile="full" shape-rendering="crispEdges" role="img" {svgSizeAttributes} viewBox="0 0 {option.ViewWidth} {option.ViewWidth}" xmlns="http://www.w3.org/2000/svg">"""));
+        var svgFile = new StringBuilder(string.Create(CultureInfo.InvariantCulture, $"""<svg version="1.1" baseProfile="full" role="img" {svgSizeAttributes} viewBox="0 0 {option.ViewWidth} {option.ViewWidth}" xmlns="http://www.w3.org/2000/svg">"""));
         svgFile.AppendLine("<title>QR code</title>");
 
         svgFile.AppendLine(string.Create(CultureInfo.InvariantCulture, $"""<rect x="0" y="0" {svgSizeAttributes} fill="{option.Colors.Background.ToHtmlRgb()}"{OpacityAttribute(option.Colors.Background, "fill-opacity")} />"""));
@@ -154,7 +154,7 @@ public sealed class SvgQrCode : AbstractQRCode, IDisposable
     private void CreatePixel(QrRenderOption option, StringBuilder svgFile, int boxCount, double pixelsPerModule, string renderId)
     {
         var pixelColor = (option.Colors.BackgroundType == QrColorType.Solid) ? option.Colors.Body : Color.White;
-        svgFile.AppendLine($"<g id=\"PixelLayer-{renderId}\">");
+        svgFile.AppendLine($"<g id=\"PixelLayer-{renderId}\" shape-rendering=\"crispEdges\">");
 
         for (var yi = 4; yi < QrCodeData.ModuleMatrix.Count - 4; yi++)
         {
