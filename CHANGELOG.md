@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.5
+
+### Fixed
+
+- [#7](https://github.com/mahdiit/Gufel.QrRender/issues/7) — Expired commercial licenses are rejected on activation and re-checked on each render. Failed activation no longer replaces an existing valid or open-source license, and malformed license payloads throw `InvalidLicenseException` instead of leaking framework exceptions.
+
 ## 2.0.4
 
 ### Fixed

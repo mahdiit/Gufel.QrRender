@@ -14,6 +14,7 @@ using ZXing;
 
 namespace Gufel.QrRender.Tests;
 
+[Collection("QrRender")]
 public class SvgQrCodeTests
 {
     private static readonly XNamespace Svg = "http://www.w3.org/2000/svg";
