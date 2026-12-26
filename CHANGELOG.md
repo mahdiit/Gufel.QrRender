@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.3
+
+### Fixed
+
+- [#5](https://github.com/mahdiit/Gufel.QrRender/issues/5) — Body style 2 dots are centered in their module cell with a radius of 25, so they no longer overflow into neighboring modules and template 15 (“Dot”) decodes to its original payload again.
+
 ## 2.0.2
 
 ### Fixed
