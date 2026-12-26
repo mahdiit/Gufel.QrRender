@@ -149,6 +149,54 @@ public class SvgQrCodeTests
         Assert.Equal((margin, margin + size - 1), (left.First(), left.Last()));
     }
 
+    [Fact]
+    public void BodyStyle2VariantsStayInsideTheirCell()
+    {
+        var repository = new StaticResourceRepository(new LogoLoader(new StaticLogoRepository()));
+        foreach (var id in Enumerable.Range(0, 16).Select(i => Convert.ToString(i, 2).PadLeft(4, '0')))
+        {
+            var graphic = repository.GetGraphic("2-" + id, QrGraphicType.Body);
+            var circle = XElement.Parse(graphic.GraphicData);
+            var cx = (double)circle.Attribute("cx")!;
+            var cy = (double)circle.Attribute("cy")!;
+            var radius = (double)circle.Attribute("r")!;
+
+            Assert.Equal(30, cx);
+            Assert.Equal(30, cy);
+            Assert.InRange(radius, 0, 30);
+            Assert.True(cx - radius >= 0 && cx + radius <= graphic.GraphicSize,
+                $"Body 2-{id} overflows the cell horizontally.");
+            Assert.True(cy - radius >= 0 && cy + radius <= graphic.GraphicSize,
+                $"Body 2-{id} overflows the cell vertically.");
+        }
+    }
+
+    [Fact]
+    public void BodyStyle2DecodesWithoutLogo()
+    {
+        var option = new QrRenderOption(2000)
+        {
+            Body = 2,
+            QuietZone = 400
+        };
+        var (svg, _) = Render(option);
+
+        Assert.Equal(Payload, DecodeSvg(svg));
+    }
+
+    [Fact]
+    public void Template15DecodesToOriginalPayload()
+    {
+        LicenseManager.SetLicense(LicenseType.OpenSource);
+        using var data = QRCodeGenerator.GenerateQrCode(Payload, QRCodeGenerator.ECCLevel.M);
+        using var renderer = new SvgQrCode(new StaticResourceRepository(new LogoLoader(new StaticLogoRepository())));
+        renderer.SetQRCodeData(data);
+
+        var (svg, _) = renderer.GetGraphic(15);
+
+        Assert.Equal(Payload, DecodeSvg(svg));
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
@@ -347,6 +395,19 @@ public class SvgQrCodeTests
         option.Colors.Gradient = gradient;
         option.Eyes.HasGradient = includeEyes;
         return Render(option).SvgContent;
+    }
+
+    private static string? DecodeSvg(string svg)
+    {
+        var size = (int)XElement.Parse(svg).Attribute("width")!;
+        using var image = new SKSvg();
+        using var bitmap = new SKBitmap(size, size, SKColorType.Bgra8888, SKAlphaType.Opaque);
+        using var canvas = new SKCanvas(bitmap);
+        canvas.DrawPicture(image.FromSvg(svg)!);
+
+        var result = new BarcodeReaderGeneric().Decode(bitmap.Bytes, bitmap.Width, bitmap.Height,
+            RGBLuminanceSource.BitmapFormat.BGRA32);
+        return result?.Text;
     }
 
     private static string RenderTemplate(int templateId)
