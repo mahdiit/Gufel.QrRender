@@ -9,6 +9,7 @@ using Xunit;
 
 namespace Gufel.QrRender.Tests;
 
+[Collection("QrRender")]
 public class QrCodeControllerTests
 {
     [Theory]
