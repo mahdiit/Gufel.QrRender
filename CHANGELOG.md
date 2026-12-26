@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.12
+
+### Fixed
+
+- [#16](https://github.com/mahdiit/Gufel.QrRender/issues/16) — Each rendered SVG now uses a per-render ID suffix for its gradient, mask, logo, and layer IDs, and gradient/mask references point to the local IDs. Multiple QR codes inlined in one document no longer share ambiguous `grad` or `gmask` IDs.
+
 ## 2.0.11
 
 ### Fixed
