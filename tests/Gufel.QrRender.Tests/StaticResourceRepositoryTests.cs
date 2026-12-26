@@ -3,6 +3,7 @@ using System.Drawing;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Gufel.QrRender.Models;
+using Gufel.QrRender.Models.Storage;
 using Gufel.QrRender.Models.Storage.Model;
 using Gufel.QrRender.Providers.Properties;
 using Gufel.QrRender.Providers.Storage;
@@ -118,13 +119,57 @@ public class StaticResourceRepositoryTests
     }
 
     [Fact]
-    public void MissingGraphicStillThrowsExpectedException()
+    public void MissingGraphicThrowsKeyNotFoundWithCategoryAndId()
     {
         var repository = new StaticResourceRepository(new LogoLoader(new StaticLogoRepository()));
 
-        var error = Assert.Throws<Exception>(() => repository.GetGraphic("missing", QrGraphicType.Body));
+        var error = Assert.Throws<KeyNotFoundException>(
+            () => repository.GetGraphic("missing", QrGraphicType.Body));
 
-        Assert.Equal("element not found GraphicID=missing", error.Message);
+        Assert.Contains("missing", error.Message);
+        Assert.Contains(nameof(QrGraphicType.Body), error.Message);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(99)]
+    public void MissingTemplateThrowsKeyNotFoundWithId(int templateId)
+    {
+        var repository = new StaticResourceRepository(new LogoLoader(new StaticLogoRepository()));
+
+        var error = Assert.Throws<KeyNotFoundException>(() => repository.GetTemplate(templateId));
+
+        Assert.Contains(templateId.ToString(), error.Message);
+        Assert.Contains("Template", error.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(29)]
+    public void ValidBoundaryTemplateIdsResolve(int templateId)
+    {
+        var repository = new StaticResourceRepository(new LogoLoader(new StaticLogoRepository()));
+
+        var option = repository.GetTemplate(templateId);
+
+        Assert.Equal(2000, option.BoxSize);
+    }
+
+    [Theory]
+    [InlineData("0", QrGraphicType.Frame)]
+    [InlineData("24", QrGraphicType.Frame)]
+    [InlineData("0", QrGraphicType.Ball)]
+    [InlineData("27", QrGraphicType.Ball)]
+    [InlineData("1-0000", QrGraphicType.Body)]
+    [InlineData("21-1111", QrGraphicType.Body)]
+    public void ValidBoundaryGraphicKeysResolve(string id, QrGraphicType type)
+    {
+        var repository = new StaticResourceRepository(new LogoLoader(new StaticLogoRepository()));
+
+        var graphic = repository.GetGraphic(id, type);
+
+        Assert.Equal((byte)type, graphic.GraphicTypeCode);
+        Assert.Equal(id, graphic.GraphicID);
     }
 
     [Fact]
