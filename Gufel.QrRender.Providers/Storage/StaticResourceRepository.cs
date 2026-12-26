@@ -51,7 +51,7 @@ public class StaticResourceRepository : IResourceRepository
     public GraphicDataItem GetGraphic(string id, QrGraphicType graphicType)
     {
         if (!_graphics.TryGetValue(((byte)graphicType, id), out var result))
-            throw new Exception("element not found GraphicID=" + id);
+            throw new KeyNotFoundException($"Graphic with type '{graphicType}' and ID '{id}' was not found.");
 
         return result;
     }
@@ -60,7 +60,7 @@ public class StaticResourceRepository : IResourceRepository
     {
         var template = _templates?.FirstOrDefault(x => x.Code == templateId);
         if (template == null)
-            throw new Exception("template not found " + templateId);
+            throw new KeyNotFoundException($"Template with ID {templateId} was not found.");
 
         return TemplateAsOption(template);
     }

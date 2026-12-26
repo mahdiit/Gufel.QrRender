@@ -15,4 +15,13 @@ public class QrRenderOption(int boxSize = 512)
     public int ViewWidth => BoxSize + QuietZone * 2;
 
     public QrLogo? Logo { get; set; }
+
+    public void Validate()
+    {
+        if (BoxSize <= 0)
+            throw new ArgumentOutOfRangeException(nameof(BoxSize), BoxSize, "BoxSize must be greater than zero.");
+
+        if (QuietZone < 0)
+            throw new ArgumentOutOfRangeException(nameof(QuietZone), QuietZone, "QuietZone must be zero or greater.");
+    }
 }

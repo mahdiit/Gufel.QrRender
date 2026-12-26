@@ -3,6 +3,8 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Gufel.QrRender.Models;
+using Gufel.QrRender.Models.Storage;
+using Gufel.QrRender.Models.Storage.Model;
 using Gufel.QrRender.Providers;
 using Gufel.QrRender.Providers.Export.Skia;
 using Gufel.QrRender.Providers.License;
@@ -41,6 +43,67 @@ public class SvgQrCodeTests
         Assert.Equal(5.12, (double)pixels.First().Attribute("width")!, 10);
         Assert.Equal(128, pixels.Max(p => (double)p.Attribute("x")! + (double)p.Attribute("width")!), 10);
         Assert.Equal(128, pixels.Max(p => (double)p.Attribute("y")! + (double)p.Attribute("height")!), 10);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(-512)]
+    public void NonPositiveBoxSizeFromConstructorIsRejected(int boxSize)
+    {
+        var error = Assert.Throws<ArgumentOutOfRangeException>("BoxSize",
+            () => Render(new QrRenderOption(boxSize)));
+
+        Assert.Contains("BoxSize", error.Message);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(-512)]
+    public void NonPositiveBoxSizeFromInitializerIsRejected(int boxSize)
+    {
+        var error = Assert.Throws<ArgumentOutOfRangeException>("BoxSize",
+            () => Render(new QrRenderOption { BoxSize = boxSize }));
+
+        Assert.Contains("BoxSize", error.Message);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(-50)]
+    public void NegativeQuietZoneIsRejected(int quietZone)
+    {
+        var error = Assert.Throws<ArgumentOutOfRangeException>("QuietZone",
+            () => Render(new QrRenderOption(128) { QuietZone = quietZone }));
+
+        Assert.Contains("QuietZone", error.Message);
+    }
+
+    [Fact]
+    public void ExplicitZeroQuietZoneIsAllowed()
+    {
+        var option = new QrRenderOption(128) { QuietZone = 0 };
+        var (svg, size) = Render(option);
+        var root = XElement.Parse(svg);
+
+        Assert.Equal(128, size);
+        Assert.Equal("128", (string?)root.Attribute("width"));
+        Assert.Equal("0 0 128 128", (string?)root.Attribute("viewBox"));
+        Assert.Equal("translate(0,0)", (string?)root.Element(Svg + "g")!.Attribute("transform"));
+    }
+
+    [Fact]
+    public void ValidBoxSizeAndQuietZoneRender()
+    {
+        var option = new QrRenderOption(200) { QuietZone = 27 };
+        var (svg, size) = Render(option);
+        var root = XElement.Parse(svg);
+
+        Assert.Equal(200, size);
+        Assert.Equal("254", (string?)root.Attribute("width"));
+        Assert.Equal("0 0 254 254", (string?)root.Attribute("viewBox"));
+        Assert.Equal("translate(27,27)", (string?)root.Element(Svg + "g")!.Attribute("transform"));
     }
 
     [Theory]
@@ -306,6 +369,78 @@ public class SvgQrCodeTests
 
         var document = XDocument.Parse(svg);
         Assert.Contains(document.Descendants(Svg + "g"), g => g.Attribute("transform") != null);
+    }
+
+    [Theory]
+    [InlineData(0f, 24f)]
+    [InlineData(24f, 0f)]
+    [InlineData(-24f, 24f)]
+    [InlineData(24f, -24f)]
+    [InlineData(float.NaN, 24f)]
+    [InlineData(24f, float.NaN)]
+    [InlineData(float.PositiveInfinity, 24f)]
+    [InlineData(24f, float.NegativeInfinity)]
+    public void SvgLogoWithInvalidDimensionsIsRejected(float width, float height)
+    {
+        var option = new QrRenderOption(129)
+        {
+            Logo = new QrLogo
+            {
+                IsSvg = true,
+                Data = "<path id=\"mark\" />",
+                LogoSize = new SizeF(width, height)
+            }
+        };
+
+        var error = Assert.Throws<ArgumentException>("option", () => Render(option));
+
+        Assert.Contains("logo dimensions", error.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void SvgLogoWithPositiveDimensionsRendersScaleFromWidth()
+    {
+        var option = new QrRenderOption(129)
+        {
+            Logo = new QrLogo
+            {
+                IsSvg = true,
+                Data = "<path id=\"mark\" />",
+                LogoSize = new SizeF(100, 100)
+            }
+        };
+
+        var root = XElement.Parse(Render(option).SvgContent);
+        var mark = root.Descendants(Svg + "path").Single(p => (string?)p.Attribute("id") == "mark");
+
+        Assert.Equal("translate(51.6,51.6) scale(0.258, 0.258)", (string?)mark.Parent!.Attribute("transform"));
+    }
+
+    [Fact]
+    public void CustomRepositoryTemplateKeysRemainRenderable()
+    {
+        LicenseManager.SetLicense(LicenseType.OpenSource);
+        using var data = QRCodeGenerator.GenerateQrCode(Payload, QRCodeGenerator.ECCLevel.M);
+        using var renderer = new SvgQrCode(new CustomTemplateRepository());
+        renderer.SetQRCodeData(data);
+
+        var (svg, size) = renderer.GetGraphic(999);
+
+        Assert.Equal(128, size);
+        Assert.Equal(Payload, DecodeSvg(svg));
+    }
+
+    private sealed class CustomTemplateRepository : IResourceRepository
+    {
+        private readonly StaticResourceRepository _inner =
+            new(new LogoLoader(new StaticLogoRepository()));
+
+        public GraphicDataItem GetGraphic(string id, QrGraphicType graphicType)
+            => _inner.GetGraphic(id, graphicType);
+
+        public QrRenderOption GetTemplate(int templateId) => templateId == 999
+            ? new QrRenderOption(128) { QuietZone = 8 }
+            : throw new KeyNotFoundException($"Custom template {templateId} was not found.");
     }
 
     [Theory]

@@ -40,6 +40,8 @@ public sealed class SvgQrCode(IResourceRepository storage)
 
     public (string SvgContent, int BoxSize) GetGraphic(QrRenderOption option)
     {
+        ArgumentNullException.ThrowIfNull(option);
+        option.Validate();
         ArgumentNullException.ThrowIfNull(QrCodeData);
 
         LicenseManager.Validate();
@@ -94,17 +96,26 @@ public sealed class SvgQrCode(IResourceRepository storage)
     {
         if (option.Logo == null) return;
 
+        var logo = option.Logo;
         var logoBoxSize = option.BoxSize * LogoBoxRatio;
-        if (option.Logo.IsSvg)
+        if (logo.IsSvg)
         {
+            var logoSize = logo.LogoSize;
+            if (!float.IsFinite(logoSize.Width) || !float.IsFinite(logoSize.Height)
+                || logoSize.Width <= 0 || logoSize.Height <= 0)
+                throw new ArgumentException(
+                    string.Create(CultureInfo.InvariantCulture,
+                        $"Logo dimensions must be finite and positive, but were {logoSize.Width} x {logoSize.Height}."),
+                    nameof(option));
+
             var pos = (option.BoxSize - logoBoxSize) / 2;
-            var scaleSize = logoBoxSize / option.Logo.LogoSize.Width;
-            svgFile.AppendLine(PositionGraphic(pos, pos, scaleSize, option.Logo.Data));
+            var scaleSize = logoBoxSize / logoSize.Width;
+            svgFile.AppendLine(PositionGraphic(pos, pos, scaleSize, logo.Data));
             return;
         }
 
-        var sourceWidth = option.Logo.LogoSize.Width;
-        var sourceHeight = option.Logo.LogoSize.Height;
+        var sourceWidth = logo.LogoSize.Width;
+        var sourceHeight = logo.LogoSize.Height;
         var hasValidSize = sourceWidth > 0 && sourceHeight > 0;
         var scale = hasValidSize ? logoBoxSize / Math.Max(sourceWidth, sourceHeight) : 1;
         var logoWidth = hasValidSize ? sourceWidth * scale : logoBoxSize;
@@ -112,7 +123,7 @@ public sealed class SvgQrCode(IResourceRepository storage)
         var x = (option.BoxSize - logoWidth) / 2;
         var y = (option.BoxSize - logoHeight) / 2;
 
-        svgFile.AppendLine(string.Format(CultureInfo.InvariantCulture, LogoHolder, x, y, logoWidth, logoHeight, option.Logo.Data, renderId));
+        svgFile.AppendLine(string.Format(CultureInfo.InvariantCulture, LogoHolder, x, y, logoWidth, logoHeight, logo.Data, renderId));
     }
 
     private void CreatePixel(QrRenderOption option, StringBuilder svgFile, int boxCount, double pixelsPerModule, string renderId)
