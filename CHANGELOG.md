@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.10
+
+### Fixed
+
+- [#12](https://github.com/mahdiit/Gufel.QrRender/issues/12) — Embedded logo lookup verifies the resource exists and is a supported SVG logo at the repository boundary, throwing `KeyNotFoundException` containing the requested logo name instead of returning null content or casting unrelated resources.
+
 ## 2.0.9
 
 ### Fixed
