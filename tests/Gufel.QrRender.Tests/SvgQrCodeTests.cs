@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Xml.Linq;
 using Gufel.QrRender.Models;
 using Gufel.QrRender.Providers;
+using Gufel.QrRender.Providers.Export.Skia;
 using Gufel.QrRender.Providers.License;
 using Gufel.QrRender.Providers.Storage;
 using QRCoder;
@@ -40,10 +41,14 @@ public class SvgQrCodeTests
         Assert.Equal(128, pixels.Max(p => (double)p.Attribute("y")! + (double)p.Attribute("height")!), 10);
     }
 
-    [Fact]
-    public void RasterLogoUsesCenteredQuarterWidthBounds()
+    [Theory]
+    [InlineData(120, 60, 32.25, 16.125, 48.375, 56.4375)]
+    [InlineData(60, 120, 16.125, 32.25, 56.4375, 48.375)]
+    [InlineData(120, 120, 32.25, 32.25, 48.375, 48.375)]
+    public void RasterLogoPreservesAspectRatioInsideCenteredQuarterWidthBounds(
+        int logoWidth, int logoHeight, double expectedWidth, double expectedHeight, double expectedX, double expectedY)
     {
-        using var logo = new SKBitmap(120, 60);
+        using var logo = new SKBitmap(logoWidth, logoHeight);
         logo.Erase(SKColors.Red);
         using var png = logo.Encode(SKEncodedImageFormat.Png, 100);
         var option = new QrRenderOption(129)
@@ -56,9 +61,64 @@ public class SvgQrCodeTests
         };
         var root = XElement.Parse(Render(option).SvgContent);
         var image = Assert.Single(root.Descendants(Svg + "image"));
-        Assert.Equal("translate(48.375,48.375)", (string?)image.Parent!.Attribute("transform"));
-        Assert.Equal(32.25, (double)image.Attribute("width")!);
-        Assert.Equal(32.25, (double)image.Attribute("height")!);
+        Assert.Equal(FormattableString.Invariant($"translate({expectedX},{expectedY})"), (string?)image.Parent!.Attribute("transform"));
+        Assert.Equal(expectedWidth, (double)image.Attribute("width")!, 10);
+        Assert.Equal(expectedHeight, (double)image.Attribute("height")!, 10);
+        Assert.Equal("xMidYMid meet", (string?)image.Attribute("preserveAspectRatio"));
+    }
+
+    [Fact]
+    public void RectangularRasterLogoExportsToPngWithPreservedAspectRatio()
+    {
+        using var logo = new SKBitmap(120, 60);
+        logo.Erase(SKColors.Red);
+        using var png = logo.Encode(SKEncodedImageFormat.Png, 100);
+        var option = new QrRenderOption(129)
+        {
+            Logo = new QrLogo
+            {
+                Data = "data:image/png;base64," + Convert.ToBase64String(png.AsSpan()),
+                LogoSize = new SizeF(logo.Width, logo.Height)
+            }
+        };
+        var (svg, _) = Render(option);
+        var tempDir = Directory.CreateTempSubdirectory("qrrender-logo-");
+        try
+        {
+            var svgPath = Path.Combine(tempDir.FullName, "qr.svg");
+            var pngPath = Path.Combine(tempDir.FullName, "qr.png");
+            File.WriteAllText(svgPath, svg);
+
+            SkiaSharpExport.SvgToPng(svgPath, pngPath);
+
+            using var exported = SKBitmap.Decode(pngPath);
+            Assert.Equal(option.ViewWidth, exported.Width);
+            Assert.Equal(option.ViewWidth, exported.Height);
+
+            var redPixels = new List<(int X, int Y)>();
+            for (var y = 0; y < exported.Height; y++)
+            for (var x = 0; x < exported.Width; x++)
+            {
+                var color = exported.GetPixel(x, y);
+                if (color.Red > 200 && color.Green < 50 && color.Blue < 50)
+                    redPixels.Add((x, y));
+            }
+
+            Assert.NotEmpty(redPixels);
+            var minX = redPixels.Min(p => p.X);
+            var maxX = redPixels.Max(p => p.X);
+            var minY = redPixels.Min(p => p.Y);
+            var maxY = redPixels.Max(p => p.Y);
+            Assert.InRange(maxX - minX + 1, 31, 33);
+            Assert.InRange(maxY - minY + 1, 15, 17);
+            var expectedCenter = option.QuietZone + option.BoxSize / 2.0;
+            Assert.InRange((minX + maxX) / 2.0, expectedCenter - 1, expectedCenter + 1);
+            Assert.InRange((minY + maxY) / 2.0, expectedCenter - 1, expectedCenter + 1);
+        }
+        finally
+        {
+            tempDir.Delete(true);
+        }
     }
 
     [Theory]

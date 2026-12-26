@@ -14,6 +14,7 @@
 
 ### Fixed
 
+- [#3](https://github.com/mahdiit/Gufel.QrRender/issues/3) — Raster logos keep their aspect ratio inside the centered quarter-width logo area, and PNG export renders rectangular logos without stretching.
 - [#15](https://github.com/mahdiit/Gufel.QrRender/issues/15) and [#30](https://github.com/mahdiit/Gufel.QrRender/issues/30) — The API returns SVG from memory and removes each conversion's private temporary directory after reading the result or on failure. PNG and PDF downloads use `output.png` and `output.pdf`.
 - The sample API ships the Linux native assets for SkiaSharp. The two NuGet packages share the same version and are generated together during a solution build.
 
