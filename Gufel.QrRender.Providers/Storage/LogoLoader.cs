@@ -1,7 +1,6 @@
 ﻿using Gufel.QrRender.Models;
 using Gufel.QrRender.Models.Storage;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats;
+using ImageMagick;
 using System.Globalization;
 using System.Text;
 using System.Xml;
@@ -12,40 +11,24 @@ public sealed class LogoLoader(ILogoRepository logoRepository) : ILogoLoader
 {
     private static QrLogo ImageLoad(byte[] imageData)
     {
-        using var image = Image.Load(imageData);
-        var mimeType = GetMimeTypeFromImageSharpFormat(image.Metadata.DecodedImageFormat);
-        if (string.IsNullOrEmpty(mimeType))
-            throw new Exception("Logo image MimeType is not found, please support valid image file");
-
-        byte[] imgData;
-        using (var ms = new MemoryStream())
+        var format = MagickFormatInfo.Create(imageData)?.Format;
+        var mimeType = format switch
         {
-            image.Save(ms, image.Metadata.DecodedImageFormat ?? throw new InvalidOperationException("Image format could not be determined"));
-            imgData = ms.ToArray();
-        }
-
-        return new QrLogo()
-        {
-            Data = "data:" + mimeType + ";base64," + Convert.ToBase64String(imgData),
-            IsSvg = false,
-            LogoSize = new System.Drawing.SizeF(image.Width, image.Height)
+            MagickFormat.Jpeg => "image/jpeg",
+            MagickFormat.Png => "image/png",
+            MagickFormat.Gif => "image/gif",
+            MagickFormat.Bmp or MagickFormat.Bmp2 or MagickFormat.Bmp3 => "image/bmp",
+            MagickFormat.WebP => "image/webp",
+            MagickFormat.Tiff => "image/tiff",
+            _ => throw new InvalidDataException("Unsupported raster logo format.")
         };
-    }
 
-    private static string GetMimeTypeFromImageSharpFormat(IImageFormat? format)
-    {
-        if (format == null) return string.Empty;
-
-        var formatName = format.DefaultMimeType?.ToLowerInvariant();
-        return formatName switch
+        using var images = new MagickImageCollection(imageData);
+        return new QrLogo
         {
-            "image/jpeg" or "image/jpg" => "image/jpeg",
-            "image/png" => "image/png",
-            "image/gif" => "image/gif",
-            "image/bmp" => "image/bmp",
-            "image/webp" => "image/webp",
-            "image/tiff" => "image/tiff",
-            _ => format.DefaultMimeType ?? string.Empty
+            Data = $"data:{mimeType};base64,{Convert.ToBase64String(images.ToByteArray(format.Value))}",
+            IsSvg = false,
+            LogoSize = new System.Drawing.SizeF(images[0].Width, images[0].Height)
         };
     }
 
