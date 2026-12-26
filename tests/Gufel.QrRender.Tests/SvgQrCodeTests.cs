@@ -1,17 +1,126 @@
 using System.Drawing;
+using System.Globalization;
 using System.Xml.Linq;
 using Gufel.QrRender.Models;
 using Gufel.QrRender.Providers;
 using Gufel.QrRender.Providers.License;
 using Gufel.QrRender.Providers.Storage;
 using QRCoder;
+using SkiaSharp;
+using Svg.Skia;
 using Xunit;
+using ZXing;
 
 namespace Gufel.QrRender.Tests;
 
 public class SvgQrCodeTests
 {
     private static readonly XNamespace Svg = "http://www.w3.org/2000/svg";
+    private const string Payload = "https://github.com/mahdiit";
+
+    [Fact]
+    public void FractionalModulesFitBetweenEqualMargins()
+    {
+        var (svg, size) = Render(new QrRenderOption(128));
+        var root = XElement.Parse(svg);
+        var background = root.Element(Svg + "rect")!;
+        var layer = root.Element(Svg + "g")!;
+        var body = layer.Elements().Single(g => (string?)g.Attribute("id") == "PixelLayer");
+        var pixels = body.Elements(Svg + "rect");
+
+        Assert.Equal(128, size);
+        Assert.Equal(144, (int)root.Attribute("width")!);
+        Assert.Equal(144, (int)root.Attribute("height")!);
+        Assert.Equal("0 0 144 144", (string?)root.Attribute("viewBox"));
+        Assert.Equal(144, (int)background.Attribute("width")!);
+        Assert.Equal(144, (int)background.Attribute("height")!);
+        Assert.Equal("translate(8,8)", (string?)layer.Attribute("transform"));
+        Assert.Equal(5.12, (double)pixels.First().Attribute("width")!, 10);
+        Assert.Equal(128, pixels.Max(p => (double)p.Attribute("x")! + (double)p.Attribute("width")!), 10);
+        Assert.Equal(128, pixels.Max(p => (double)p.Attribute("y")! + (double)p.Attribute("height")!), 10);
+    }
+
+    [Fact]
+    public void RasterLogoUsesCenteredQuarterWidthBounds()
+    {
+        using var logo = new SKBitmap(120, 60);
+        logo.Erase(SKColors.Red);
+        using var png = logo.Encode(SKEncodedImageFormat.Png, 100);
+        var option = new QrRenderOption(129)
+        {
+            Logo = new QrLogo
+            {
+                Data = "data:image/png;base64," + Convert.ToBase64String(png.AsSpan()),
+                LogoSize = new SizeF(logo.Width, logo.Height)
+            }
+        };
+        var root = XElement.Parse(Render(option).SvgContent);
+        var image = Assert.Single(root.Descendants(Svg + "image"));
+        Assert.Equal("translate(48.375,48.375)", (string?)image.Parent!.Attribute("transform"));
+        Assert.Equal(32.25, (double)image.Attribute("width")!);
+        Assert.Equal(32.25, (double)image.Attribute("height")!);
+    }
+
+    [Theory]
+    [InlineData(128, 0)]
+    [InlineData(200, 80)]
+    [InlineData(512, 300)]
+    [InlineData(2000, 1500)]
+    public void RenderedQrDecodesAtRequestedSize(int size, int extraCharacters)
+    {
+        var payload = Payload + new string('a', extraCharacters);
+        var option = new QrRenderOption(size);
+        var (svg, boxSize) = Render(option, payload);
+        using var image = new SKSvg();
+        using var bitmap = new SKBitmap(option.ViewWidth, option.ViewWidth, SKColorType.Bgra8888, SKAlphaType.Opaque);
+        using var canvas = new SKCanvas(bitmap);
+        canvas.DrawPicture(image.FromSvg(svg)!);
+
+        var result = new BarcodeReaderGeneric().Decode(bitmap.Bytes, bitmap.Width, bitmap.Height,
+            RGBLuminanceSource.BitmapFormat.BGRA32);
+        Assert.Equal(payload, result?.Text);
+        Assert.Equal(size, boxSize);
+
+        var margin = option.QuietZone;
+        var axis = Enumerable.Range(0, option.ViewWidth);
+        var top = axis.Where(x => bitmap.GetPixel(x, margin).Red < 128);
+        var left = axis.Where(y => bitmap.GetPixel(margin, y).Red < 128);
+        Assert.Equal((margin, margin + size - 1), (top.First(), top.Last()));
+        Assert.Equal((margin, margin + size - 1), (left.First(), left.Last()));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void FractionalCoordinatesAreCultureIndependent(byte body)
+    {
+        var option = new QrRenderOption(129)
+        {
+            Body = body,
+            Logo = new QrLogo { IsSvg = true, LogoSize = new SizeF(100, 100), Data = "<path id=\"mark\" />" }
+        };
+        option.Colors.BackgroundType = QrColorType.LinearGradient;
+        option.Colors.Gradient = Color.Blue;
+        var original = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+            var (svg, _) = Render(option);
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
+            Assert.Equal(svg, Render(option).SvgContent);
+
+            var document = XElement.Parse(svg);
+            var maskFill = document.Descendants(Svg + "rect").Single(r => r.Attribute("mask") != null);
+            Assert.Equal(129, (int)maskFill.Attribute("width")!);
+            Assert.Equal(129, (int)maskFill.Attribute("height")!);
+            var logo = document.Descendants(Svg + "path").Single(p => (string?)p.Attribute("id") == "mark");
+            Assert.Equal("translate(48.375,48.375) scale(0.3225, 0.3225)", (string?)logo.Parent!.Attribute("transform"));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = original;
+        }
+    }
 
     [Theory]
     [InlineData(QrColorType.LinearGradient, false)]
@@ -63,14 +172,19 @@ public class SvgQrCodeTests
 
     private static string Render(QrColorType type, Color? gradient, bool includeEyes)
     {
-        LicenseManager.SetLicense(LicenseType.OpenSource);
-        using var data = QRCodeGenerator.GenerateQrCode("https://github.com/mahdiit", QRCodeGenerator.ECCLevel.M);
-        using var renderer = new SvgQrCode(new StaticResourceRepository(new LogoLoader(new StaticLogoRepository())));
-        renderer.SetQRCodeData(data);
         var option = new QrRenderOption();
         option.Colors.BackgroundType = type;
         option.Colors.Gradient = gradient;
         option.Eyes.HasGradient = includeEyes;
-        return renderer.GetGraphic(option).SvgContent;
+        return Render(option).SvgContent;
+    }
+
+    private static (string SvgContent, int BoxSize) Render(QrRenderOption option, string payload = Payload)
+    {
+        LicenseManager.SetLicense(LicenseType.OpenSource);
+        using var data = QRCodeGenerator.GenerateQrCode(payload, QRCodeGenerator.ECCLevel.M);
+        using var renderer = new SvgQrCode(new StaticResourceRepository(new LogoLoader(new StaticLogoRepository())));
+        renderer.SetQRCodeData(data);
+        return renderer.GetGraphic(option);
     }
 }
