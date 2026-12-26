@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.18
+
+### Fixed
+
+- [#20](https://github.com/mahdiit/Gufel.QrRender/issues/20) — SVG roots keep the quiet-zone-inclusive `viewBox` when the viewport is resized, and now declare `role="img"` with a `<title>` for accessible rendering.
+- [#21](https://github.com/mahdiit/Gufel.QrRender/issues/21) — Color alpha is preserved with `fill-opacity` on painted shapes and `stop-opacity` on gradient stops, while opaque output remains unchanged.
+- [#22](https://github.com/mahdiit/Gufel.QrRender/issues/22) — Default `QuietZone` is derived from the final `BoxSize`, so constructor and object-initializer construction produce identical margins and viewports while explicit margins, including zero, are preserved.
+
 ## 2.0.15
 
 ### Fixed
