@@ -4,6 +4,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+    <Description>Shared QR rendering options, models and storage interfaces for Gufel.QrRender.</Description>
   </PropertyGroup>
 
   <ItemGroup>

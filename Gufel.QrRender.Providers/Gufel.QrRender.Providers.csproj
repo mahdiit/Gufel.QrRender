@@ -9,30 +9,16 @@
 
 		<PackageId>Gufel.QrRender</PackageId>
 		<Title>Gufel Advanced QrCode Svg Render</Title>
-		<Authors>mahdiit</Authors>
-		<Version>1.0.2</Version>
 		<Description>This project provides a flexible and extensible for building and exporting vectorized qrcode (svg, pdf) and png that support template and customization</Description>
-		<PackageReadmeFile>README.md</PackageReadmeFile>
-		<RepositoryUrl>https://github.com/mahdiit/Gufel.QrRender</RepositoryUrl>
 		<PackageTags>qrcoder,qr-code,svg,vector,barcode,qrcode</PackageTags>
 		<PackageIcon>qrcode.jpg</PackageIcon>
-		<PackageLicenseFile>License.md</PackageLicenseFile>
 		<PackageProjectUrl>https://github.com/mahdiit/Gufel.QrRender</PackageProjectUrl>
-		<PackageReleaseNotes>Preserve the requested QR size and equal margins with fractional SVG coordinates to prevent clipping (#2).</PackageReleaseNotes>
+		<PackageReleaseNotes>Requires .NET 10. Updates Magick.NET and replaces ImageSharp for raster logo loading (#14).</PackageReleaseNotes>
 		<Copyright>Mehdi Yousefi</Copyright>
-		<PackageRequireLicenseAcceptance>True</PackageRequireLicenseAcceptance>
 	</PropertyGroup>
 
 	<ItemGroup>
 		<None Include="qrcode.jpg">
-			<Pack>True</Pack>
-			<PackagePath>\</PackagePath>
-		</None>
-		<None Include="License.md">
-			<Pack>True</Pack>
-			<PackagePath>\</PackagePath>
-		</None>
-		<None Include="..\README.md">
 			<Pack>True</Pack>
 			<PackagePath>\</PackagePath>
 		</None>
