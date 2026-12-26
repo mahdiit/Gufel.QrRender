@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.4
+
+### Fixed
+
+- [#6](https://github.com/mahdiit/Gufel.QrRender/issues/6) — Default logo footprint is reduced from 25% to 20% of the QR width, so template 6 ("Youtube") and other logo-bearing presets decode reliably at ECC M and H.
+
 ## 2.0.3
 
 ### Fixed
