@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.6
+
+### Fixed
+
+- [#8](https://github.com/mahdiit/Gufel.QrRender/issues/8) — Embedded graphic entries are indexed once by graphic type and ID, so styled rendering no longer scans the full graphics table for every dark module.
+
 ## 2.0.5
 
 ### Fixed
