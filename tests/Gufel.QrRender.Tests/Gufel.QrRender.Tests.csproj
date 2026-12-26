@@ -10,8 +10,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="ZXing.Net" Version="0.16.11" />
-    <PackageReference Include="xunit.v3" Version="4.0.4" />
+    <PackageReference Include="ZXing.Net" />
+    <PackageReference Include="xunit.v3" />
   </ItemGroup>
 
   <ItemGroup>
