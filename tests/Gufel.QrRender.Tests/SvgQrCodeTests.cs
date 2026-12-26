@@ -237,6 +237,26 @@ public class SvgQrCodeTests
     }
 
     [Theory]
+    [InlineData("bitcoin.svg")]
+    [InlineData("facebook.svg")]
+    [InlineData("instagram.svg")]
+    [InlineData("like.svg")]
+    [InlineData("linkedin.svg")]
+    [InlineData("twitter.svg")]
+    [InlineData("youtube.svg")]
+    public void EmbeddedLogoProducesParseableQrSvg(string logoName)
+    {
+        var logo = new LogoLoader(new StaticLogoRepository()).Load(logoName);
+        Assert.NotNull(logo);
+        var option = new QrRenderOption(129) { Logo = logo };
+
+        var (svg, _) = Render(option);
+
+        var document = XDocument.Parse(svg);
+        Assert.Contains(document.Descendants(Svg + "g"), g => g.Attribute("transform") != null);
+    }
+
+    [Theory]
     [InlineData(0)]
     [InlineData(1)]
     public void FractionalCoordinatesAreCultureIndependent(byte body)
