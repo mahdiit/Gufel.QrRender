@@ -1,0 +1,145 @@
+using System.Collections;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Gufel.QrRender.Models;
+using Gufel.QrRender.Models.Storage.Model;
+using Gufel.QrRender.Providers.Properties;
+using Gufel.QrRender.Providers.Storage;
+using Xunit;
+
+namespace Gufel.QrRender.Tests;
+
+public class StaticResourceRepositoryTests
+{
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        NumberHandling = JsonNumberHandling.AllowReadingFromString
+    };
+
+    [Fact]
+    public void RepeatedGraphicLookupsDoNotEnumerateGraphicsList()
+    {
+        var entries = Enumerable.Range(0, 16)
+            .Select(i => new GraphicDataItem
+            {
+                Code = i,
+                GraphicID = Convert.ToString(i, 2).PadLeft(4, '0'),
+                GraphicTypeCode = (byte)QrGraphicType.Body,
+                GraphicData = $"<rect id=\"{i}\" />",
+                GraphicSize = 100
+            })
+            .ToArray();
+        var graphics = new CountingReadOnlyList<GraphicDataItem>(entries);
+        var repository = new StaticResourceRepository(
+            new LogoLoader(new StaticLogoRepository()), graphics, []);
+        var enumerationsAfterConstruction = graphics.EnumerationCount;
+
+        for (var i = 0; i < entries.Length * 10; i++)
+        {
+            var expected = entries[i % entries.Length];
+            var actual = repository.GetGraphic(expected.GraphicID, QrGraphicType.Body);
+            Assert.Same(expected, actual);
+        }
+
+        Assert.Equal(enumerationsAfterConstruction, graphics.EnumerationCount);
+    }
+
+    [Fact]
+    public void DuplicateGraphicKeysAreRejected()
+    {
+        var entries = new[]
+        {
+            new GraphicDataItem
+            {
+                GraphicID = "dup",
+                GraphicTypeCode = (byte)QrGraphicType.Body,
+                GraphicData = "<rect />",
+                GraphicSize = 100
+            },
+            new GraphicDataItem
+            {
+                GraphicID = "dup",
+                GraphicTypeCode = (byte)QrGraphicType.Body,
+                GraphicData = "<circle />",
+                GraphicSize = 100
+            }
+        };
+
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            new StaticResourceRepository(new LogoLoader(new StaticLogoRepository()), entries, []));
+
+        Assert.Contains("dup", error.Message);
+        Assert.Contains(((byte)QrGraphicType.Body).ToString(), error.Message);
+    }
+
+    [Fact]
+    public void SameGraphicIdAcrossDifferentTypesIsAllowed()
+    {
+        var entries = new[]
+        {
+            new GraphicDataItem
+            {
+                GraphicID = "1",
+                GraphicTypeCode = (byte)QrGraphicType.Frame,
+                GraphicData = "<rect id=\"frame\" />",
+                GraphicSize = 100
+            },
+            new GraphicDataItem
+            {
+                GraphicID = "1",
+                GraphicTypeCode = (byte)QrGraphicType.Body,
+                GraphicData = "<rect id=\"body\" />",
+                GraphicSize = 100
+            }
+        };
+        var repository = new StaticResourceRepository(
+            new LogoLoader(new StaticLogoRepository()), entries, []);
+
+        Assert.Equal("<rect id=\"frame\" />", repository.GetGraphic("1", QrGraphicType.Frame).GraphicData);
+        Assert.Equal("<rect id=\"body\" />", repository.GetGraphic("1", QrGraphicType.Body).GraphicData);
+    }
+
+    [Fact]
+    public void EveryEmbeddedGraphicResolvesToItsEntry()
+    {
+        var entries = JsonSerializer.Deserialize<IReadOnlyList<GraphicDataItem>>(
+            Resources.GraphicData, JsonOptions)!;
+        Assert.Equal(
+            entries.Count,
+            entries.Select(e => (e.GraphicTypeCode, e.GraphicID)).Distinct().Count());
+
+        var repository = new StaticResourceRepository(new LogoLoader(new StaticLogoRepository()));
+        foreach (var entry in entries)
+        {
+            var actual = repository.GetGraphic(entry.GraphicID, (QrGraphicType)entry.GraphicTypeCode);
+            Assert.Equal(entry, actual);
+        }
+    }
+
+    [Fact]
+    public void MissingGraphicStillThrowsExpectedException()
+    {
+        var repository = new StaticResourceRepository(new LogoLoader(new StaticLogoRepository()));
+
+        var error = Assert.Throws<Exception>(() => repository.GetGraphic("missing", QrGraphicType.Body));
+
+        Assert.Equal("element not found GraphicID=missing", error.Message);
+    }
+
+    private sealed class CountingReadOnlyList<T>(IReadOnlyList<T> inner) : IReadOnlyList<T>
+    {
+        public int EnumerationCount { get; private set; }
+
+        public T this[int index] => inner[index];
+
+        public int Count => inner.Count;
+
+        public IEnumerator<T> GetEnumerator()
+        {
+            EnumerationCount++;
+            return inner.GetEnumerator();
+        }
+
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+    }
+}
