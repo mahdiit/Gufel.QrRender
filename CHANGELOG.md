@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.27
+
+### Fixed
+
+- [#29](https://github.com/mahdiit/Gufel.QrRender/issues/29) — The template guide now documents the `QuietZonePixel` mapping with worked examples for omitted, explicit zero, positive, and negative values, and the documented outputs are checked against the template mapper in tests. Documentation typos in `Asset/template.md` and `Asset/graphics.md` are also corrected.
+- [#32](https://github.com/mahdiit/Gufel.QrRender/issues/32) — `shape-rendering="crispEdges"` moved from the SVG root to the body `PixelLayer`, so curved eye frames, centers, and logos render with normal antialiasing while body modules stay crisp.
+- [#33](https://github.com/mahdiit/Gufel.QrRender/issues/33) — Raster logos are now resized to fit within 512 pixels on their longest side while preserving aspect ratio, and source images larger than 8192 pixels on either side are rejected before decoding, keeping embedded SVG output and memory usage bounded.
+
 ## 2.0.24
 
 ### Fixed
