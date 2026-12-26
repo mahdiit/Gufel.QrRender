@@ -12,7 +12,7 @@ public sealed class SvgQrCode(IResourceRepository storage)
     : AbstractQRCode, IDisposable
 {
     private const string GraphicRotateColor = "<g transform=\"{0}\" style=\"fill: {1};\">{2}</g>";
-    private const string LogoHolder = "<g id=\"Logo\" transform=\"translate({0},{0})\"><image xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"{1}\" height=\"{1}\" xlink:href=\"{2}\" /></g>";
+    private const string LogoHolder = "<g id=\"Logo\" transform=\"translate({0},{1})\"><image xmlns:xlink=\"http://www.w3.org/1999/xlink\" preserveAspectRatio=\"xMidYMid meet\" width=\"{2}\" height=\"{3}\" xlink:href=\"{4}\" /></g>";
     private const string LinearGradientSvg = "<defs><linearGradient gradientTransform=\"rotate(90)\" id=\"grad\"><stop offset=\"5%\" stop-color=\"{0}\" /><stop offset=\"95%\" stop-color=\"{1}\" /></linearGradient>";
     private const string RadialGradientSvg = "<defs><radialGradient id=\"grad\"><stop offset=\"5%\" stop-color=\"{0}\" /><stop offset=\"95%\" stop-color=\"{1}\" /></radialGradient>";
     private const string GradientMaskPixel = "<rect x=\"0\" y=\"0\" width=\"{0}\" height=\"{1}\" fill=\"url(#grad)\" mask=\"url(#gmask)\" />";
@@ -92,17 +92,25 @@ public sealed class SvgQrCode(IResourceRepository storage)
     {
         if (option.Logo == null) return;
 
-        var logoWidth = option.BoxSize / 4.0;
-        var pos = (option.BoxSize - logoWidth) / 2;
+        var logoBoxSize = option.BoxSize / 4.0;
+        var pos = (option.BoxSize - logoBoxSize) / 2;
         if (option.Logo.IsSvg)
         {
-            var scaleSize = logoWidth / option.Logo.LogoSize.Width;
+            var scaleSize = logoBoxSize / option.Logo.LogoSize.Width;
             svgFile.AppendLine(PositionGraphic(pos, pos, scaleSize, option.Logo.Data));
+            return;
         }
-        else
-        {
-            svgFile.AppendLine(string.Format(CultureInfo.InvariantCulture, LogoHolder, pos, logoWidth, option.Logo.Data));
-        }
+
+        var sourceWidth = option.Logo.LogoSize.Width;
+        var sourceHeight = option.Logo.LogoSize.Height;
+        var hasValidSize = sourceWidth > 0 && sourceHeight > 0;
+        var scale = hasValidSize ? logoBoxSize / Math.Max(sourceWidth, sourceHeight) : 1;
+        var logoWidth = hasValidSize ? sourceWidth * scale : logoBoxSize;
+        var logoHeight = hasValidSize ? sourceHeight * scale : logoBoxSize;
+        var x = pos + (logoBoxSize - logoWidth) / 2;
+        var y = pos + (logoBoxSize - logoHeight) / 2;
+
+        svgFile.AppendLine(string.Format(CultureInfo.InvariantCulture, LogoHolder, x, y, logoWidth, logoHeight, option.Logo.Data));
     }
 
     private void CreatePixel(QrRenderOption option, StringBuilder svgFile, int boxCount, double pixelsPerModule)

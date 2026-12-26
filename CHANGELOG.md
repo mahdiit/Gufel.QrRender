@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.1
+
+### Fixed
+
+- [#3](https://github.com/mahdiit/Gufel.QrRender/issues/3) — Raster logos keep their aspect ratio inside the centered quarter-width logo area, and PNG export renders rectangular logos without stretching.
+
 ## 2.0.0
 
 ### Breaking changes
