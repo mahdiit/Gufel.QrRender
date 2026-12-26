@@ -11,6 +11,20 @@ Version 2.0.0 requires .NET 10. Custom raster logos can be PNG, JPEG, GIF, BMP, 
 | <img src="/Asset/template/13.png" width="60%" alt="13">  | <img src="/Asset/template/15.png" width="60%" alt="14"> |
 |:---:|:--:|
 
+## Installation
+
+```sh
+dotnet add package Gufel.QrRender
+```
+
+The packages are also mirrored to GitHub Packages, and the sample API is published as a container image to GitHub Container Registry:
+
+```sh
+docker pull ghcr.io/mahdiit/gufel.qrrender:latest
+```
+
+See [docs/releasing.md](https://github.com/mahdiit/Gufel.QrRender/blob/master/docs/releasing.md) for feed configuration, image tags, and the release process.
+
 ## Features:
 
 1. ⭐ Customization of eye color, eye frame and eye
