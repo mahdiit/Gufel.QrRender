@@ -18,6 +18,7 @@
   <ItemGroup>
     <ProjectReference Include="../../Gufel.QrRender.Providers/Gufel.QrRender.Providers.csproj" />
     <ProjectReference Include="../../Gufel.QrRender.Api/Gufel.QrRender.Api.csproj" />
+    <ProjectReference Include="../Gufel.QrRender.ArgumentRecorder/Gufel.QrRender.ArgumentRecorder.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
 </Project>

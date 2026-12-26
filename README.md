@@ -59,13 +59,33 @@ web api sample project found under folder: `Gufel.QrRender.Api`
 
 console project found under folder: `Gufel.QrRender.SampleConsoleApp`
 
+Before rendering your first QR code, choose and activate the license that matches your use case. The library is dual-licensed under GPLv3 or a commercial license; see [License.md](https://github.com/mahdiit/Gufel.QrRender/blob/master/License.md) for the full terms.
+Use `LicenseType.OpenSource` when your project is open-source and distributed under GPLv3-compatible terms, or `LicenseType.Commercial` with your commercial license key for closed-source or commercial applications.
+
+```csharp
+using Gufel.QrRender.Providers.License;
+
+// Open-source mode (GPLv3)
+LicenseManager.SetLicense(LicenseType.OpenSource);
+
+// Or commercial mode (replace with your license key)
+// LicenseManager.SetLicense(LicenseType.Commercial, "your-license-key");
+```
+
+The license must be initialized before the first render call (`GetGraphic`).
+
 To start the creation of qrcode, you need qrcode data that can be generated using payload or simple text. reffer to QRCoder for more information. 
 
 ```csharp
+using QRCoder;
+
 using var qrCodeData = QRCodeGenerator.GenerateQrCode("https://github.com/mahdiit", QRCodeGenerator.ECCLevel.M);
 ```
 main class must load resources and svg graphics for creating qrcode, so we need to register default implementation and static content for resource:
 ```csharp
+using Gufel.QrRender.Models.Storage;
+using Gufel.QrRender.Providers.Storage;
+
 services.AddSingleton<ILogoRepository, StaticLogoRepository>();
 services.AddSingleton<ILogoLoader, LogoLoader>();
 services.AddSingleton<IResourceRepository, StaticResourceRepository>();
@@ -74,8 +94,10 @@ services.AddSingleton<IResourceRepository, StaticResourceRepository>();
 
 next pass `qrCodeData` to main svg creator:
 ```csharp
- using var svgRenderer = new SvgQrCode(app.GetRequiredService<IResourceRepository>());
- svgRenderer.SetQRCodeData(qrCodeData);
+using Gufel.QrRender.Providers;
+
+using var svgRenderer = new SvgQrCode(app.GetRequiredService<IResourceRepository>());
+svgRenderer.SetQRCodeData(qrCodeData);
 ```
 to complete creation of high quality vector qrcode you need to pass [options](https://github.com/mahdiit/Gufel.QrRender/blob/master/Asset/graphics.md) or template. simple way is predefined template. 
 see [template list](https://github.com/mahdiit/Gufel.QrRender/blob/master/Asset/template.md)

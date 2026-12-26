@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.24
+
+### Fixed
+
+- [#26](https://github.com/mahdiit/Gufel.QrRender/issues/26) — SkiaSharp PNG and PDF exports now validate the loaded SVG picture and its declared dimensions before creating output, throwing `InvalidDataException` with the input path for empty or zero-sized SVGs, checking bitmap, image, and encode results, and avoiding the extra PNG buffer copy.
+- [#27](https://github.com/mahdiit/Gufel.QrRender/issues/27) — Inkscape export arguments are built as individual tokens and escaped through CliWrap instead of concatenating a raw command string, so spacing, embedded quotes, and paths in option values stay together as single arguments.
+- [#28](https://github.com/mahdiit/Gufel.QrRender/issues/28) — README quick start now activates the license mode before the first render, explains the open-source and commercial options, and links to the license terms.
+
 ## 2.0.21
 
 ### Fixed

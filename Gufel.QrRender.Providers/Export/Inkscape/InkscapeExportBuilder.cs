@@ -1,6 +1,6 @@
 ﻿using CliWrap;
+using CliWrap.Builders;
 using System.Globalization;
-using System.Text;
 
 namespace Gufel.QrRender.Providers.Export.Inkscape;
 
@@ -149,59 +149,64 @@ public class InkscapeExportBuilder(string inkscapePath)
         return this;
     }
 
-    public string Build(Dictionary<string, string>? otherParam = null)
+    internal List<string> BuildArguments(Dictionary<string, string>? otherParam = null)
     {
-        var str = new StringBuilder();
+        var arguments = new List<string>();
 
         if (_exportTypes != null)
-            str.Append($"--export-type={string.Join(",", _exportTypes.Select(x => x.ToString()))} ");
+            arguments.Add($"--export-type={string.Join(",", _exportTypes.Select(x => x.ToString()))}");
 
         if (!string.IsNullOrEmpty(_outputFilePath))
-            str.Append($"--export-filename=\"{_outputFilePath}\" ");
+            arguments.Add($"--export-filename={_outputFilePath}");
 
         if (_overWrite)
-            str.Append("--export-overwrite ");
+            arguments.Add("--export-overwrite");
 
         if (_dpi.HasValue)
-            str.Append(CultureInfo.InvariantCulture, $"--export-dpi={_dpi} ");
+            arguments.Add(string.Create(CultureInfo.InvariantCulture, $"--export-dpi={_dpi.Value}"));
 
         if (_width.HasValue)
-            str.Append(CultureInfo.InvariantCulture, $"--export-width={_width} ");
+            arguments.Add(string.Create(CultureInfo.InvariantCulture, $"--export-width={_width.Value}"));
 
         if (_height.HasValue)
-            str.Append(CultureInfo.InvariantCulture, $"--export-height={_height} ");
+            arguments.Add(string.Create(CultureInfo.InvariantCulture, $"--export-height={_height.Value}"));
 
         if (_margin.HasValue)
-            str.Append(CultureInfo.InvariantCulture, $"--export-margin={_margin} ");
+            arguments.Add(string.Create(CultureInfo.InvariantCulture, $"--export-margin={_margin.Value}"));
 
         if (_pdfVersion != null)
-            str.Append($"--export-pdf-version={(_pdfVersion == InkscapePdfVersion.v1_5 ? "1.5" : "1.4")} ");
+            arguments.Add($"--export-pdf-version={(_pdfVersion == InkscapePdfVersion.v1_5 ? "1.5" : "1.4")}");
 
         if (!string.IsNullOrEmpty(_backgroundColor))
-            str.Append($"--export-background={_backgroundColor} ");
+            arguments.Add($"--export-background={_backgroundColor}");
 
         if (_backgroundOpacity.HasValue)
-            str.Append(CultureInfo.InvariantCulture, $"--export-background-opacity={_backgroundOpacity} ");
+            arguments.Add(string.Create(CultureInfo.InvariantCulture, $"--export-background-opacity={_backgroundOpacity.Value}"));
 
         if (_pngColorMode != null)
-            str.Append($"--export-png-color-mode={_pngColorMode} ");
+            arguments.Add($"--export-png-color-mode={_pngColorMode}");
 
         if (otherParam != null)
         {
             foreach (var keyValue in otherParam)
-            {
-                str.Append($"{keyValue.Key}={keyValue.Value} ");
-            }
+                arguments.Add($"{keyValue.Key}={keyValue.Value}");
         }
 
-        str.Append($"\"{_inputFilePath}\"");
-        return str.ToString();
+        arguments.Add(_inputFilePath ?? string.Empty);
+        return arguments;
+    }
+
+    public string Build(Dictionary<string, string>? otherParam = null)
+    {
+        var builder = new ArgumentsBuilder();
+        builder.Add(BuildArguments(otherParam), escape: true);
+        return builder.Build();
     }
 
     public async Task<CommandResult> Execute(Dictionary<string, string>? otherParam = null)
     {
         var cli = Cli.Wrap(inkscapePath);
-        var command = Build(otherParam);
-        return await cli.WithArguments(command).ExecuteAsync();
+        var arguments = BuildArguments(otherParam);
+        return await cli.WithArguments(arguments).ExecuteAsync();
     }
 }
