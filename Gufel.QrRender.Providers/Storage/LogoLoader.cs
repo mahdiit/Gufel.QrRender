@@ -10,6 +10,7 @@ namespace Gufel.QrRender.Providers.Storage;
 
 public sealed class LogoLoader(ILogoRepository logoRepository) : ILogoLoader
 {
+    private const int MaxSvgLogoCharacters = 1_000_000;
     private readonly ConcurrentDictionary<string, QrLogo> _embeddedLogoCache = new(StringComparer.Ordinal);
 
     private static QrLogo ImageLoad(byte[] imageData)
@@ -38,8 +39,23 @@ public sealed class LogoLoader(ILogoRepository logoRepository) : ILogoLoader
     private static QrLogo SvgLoad(string svgContent)
     {
         var cl = new CultureInfo("en-US");
-        var doc = new XmlDocument();
-        doc.LoadXml(svgContent);
+        var settings = new XmlReaderSettings
+        {
+            DtdProcessing = DtdProcessing.Prohibit,
+            XmlResolver = null,
+            MaxCharactersFromEntities = 0,
+            MaxCharactersInDocument = MaxSvgLogoCharacters
+        };
+        var doc = new XmlDocument { XmlResolver = null };
+        try
+        {
+            using var reader = XmlReader.Create(new StringReader(svgContent), settings);
+            doc.Load(reader);
+        }
+        catch (XmlException ex)
+        {
+            throw new InvalidDataException("SVG logo XML is invalid: " + ex.Message, ex);
+        }
 
         if (doc.DocumentElement == null)
             throw new ArgumentException("Svg document element is missing", svgContent);

@@ -84,6 +84,33 @@ public class LogoLoaderTests
         Assert.Equal(2, repository.LoadCount);
     }
 
+    [Fact]
+    public void SvgLogoWithDtdEntityIsRejected()
+    {
+        const string svg = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <!DOCTYPE svg [<!ENTITY x "boom">]>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><title>&x;</title></svg>
+            """;
+        var loader = new LogoLoader(new MutableRepository(svg));
+
+        var error = Assert.Throws<InvalidDataException>(() => loader.Load("custom.svg"));
+
+        Assert.Contains("SVG logo", error.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("DTD", error.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void OversizedSvgLogoIsRejected()
+    {
+        var svg = $"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><title>{new string('a', 1_000_000)}</title></svg>";
+        var loader = new LogoLoader(new MutableRepository(svg));
+
+        var error = Assert.Throws<InvalidDataException>(() => loader.Load("custom.svg"));
+
+        Assert.Contains("SVG logo", error.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
     private static string Svg(int size) =>
         $"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 {size} {size}'><rect width='{size}' height='{size}' /></svg>";
 
