@@ -69,6 +69,57 @@ public class SvgQrCodeTests
     }
 
     [Fact]
+    public void SvgLogoWithNonZeroViewBoxOriginRendersInSameBounds()
+    {
+        const string zeroOrigin = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' fill='#ff0000' /></svg>";
+        const string nonzeroOrigin = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='10 20 24 24'><rect x='10' y='20' width='24' height='24' fill='#ff0000' /></svg>";
+        const string commaOrigin = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='10,20,24,24'><rect x='10' y='20' width='24' height='24' fill='#ff0000' /></svg>";
+
+        var zeroBounds = RedBounds(RenderSvgLogo(zeroOrigin));
+        var nonzeroBounds = RedBounds(RenderSvgLogo(nonzeroOrigin));
+        var commaBounds = RedBounds(RenderSvgLogo(commaOrigin));
+
+        Assert.InRange(zeroBounds.MaxX - zeroBounds.MinX + 1, 25, 27);
+        Assert.InRange(zeroBounds.MaxY - zeroBounds.MinY + 1, 25, 27);
+        Assert.Equal(zeroBounds, nonzeroBounds);
+        Assert.Equal(zeroBounds, commaBounds);
+    }
+
+    private static string RenderSvgLogo(string svgContent)
+    {
+        var loader = new LogoLoader(new SvgContentRepository(svgContent));
+        var logo = loader.Load("logo.svg");
+        Assert.NotNull(logo);
+        return Render(new QrRenderOption(129) { Logo = logo }).SvgContent;
+    }
+
+    private static (int MinX, int MaxX, int MinY, int MaxY) RedBounds(string svg)
+    {
+        var size = (int)XElement.Parse(svg).Attribute("width")!;
+        using var image = new SKSvg();
+        using var bitmap = new SKBitmap(size, size, SKColorType.Bgra8888, SKAlphaType.Opaque);
+        using var canvas = new SKCanvas(bitmap);
+        canvas.DrawPicture(image.FromSvg(svg)!);
+
+        var redPixels = new List<(int X, int Y)>();
+        for (var y = 0; y < bitmap.Height; y++)
+        for (var x = 0; x < bitmap.Width; x++)
+        {
+            var color = bitmap.GetPixel(x, y);
+            if (color.Red > 200 && color.Green < 50 && color.Blue < 50)
+                redPixels.Add((x, y));
+        }
+
+        Assert.NotEmpty(redPixels);
+        return (redPixels.Min(p => p.X), redPixels.Max(p => p.X), redPixels.Min(p => p.Y), redPixels.Max(p => p.Y));
+    }
+
+    private sealed class SvgContentRepository(string content) : ILogoRepository
+    {
+        public (byte[] Content, bool IsSvg) Load(string name) => (System.Text.Encoding.UTF8.GetBytes(content), true);
+    }
+
+    [Fact]
     public void RectangularRasterLogoExportsToPngWithPreservedAspectRatio()
     {
         using var logo = new SKBitmap(120, 60);
