@@ -1,4 +1,5 @@
 using System.Text;
+using System.Xml.Linq;
 using Gufel.QrRender.Providers.Storage;
 using ImageMagick;
 using Xunit;
@@ -109,6 +110,43 @@ public class LogoLoaderTests
         var error = Assert.Throws<InvalidDataException>(() => loader.Load("custom.svg"));
 
         Assert.Contains("SVG logo", error.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("0,0,24,24")]
+    [InlineData("0 0 24 24")]
+    [InlineData("0  0   24  24")]
+    [InlineData("0,\t0,\n24, 24")]
+    [InlineData(" 0, 0 24 ,24 ")]
+    public void SvgLogoViewBoxAcceptsCommaAndWhitespaceSeparators(string viewBox)
+    {
+        var svg = $"<svg xmlns='http://www.w3.org/2000/svg' viewBox='{viewBox}'><rect width='24' height='24' /></svg>";
+        var loader = new LogoLoader(new MutableRepository(svg));
+
+        var logo = loader.Load("custom.svg");
+
+        Assert.NotNull(logo);
+        Assert.True(logo.IsSvg);
+        Assert.Equal(new System.Drawing.SizeF(24, 24), logo.LogoSize);
+    }
+
+    [Theory]
+    [InlineData("10 20 24 24", "-10,-20")]
+    [InlineData("10,20,24,24", "-10,-20")]
+    [InlineData("-5 -7 24 24", "5,7")]
+    public void SvgLogoNonZeroViewBoxOriginIsPreserved(string viewBox, string expectedTranslate)
+    {
+        var svg = $"<svg xmlns='http://www.w3.org/2000/svg' viewBox='{viewBox}'><rect x='10' y='20' width='4' height='4' /></svg>";
+        var loader = new LogoLoader(new MutableRepository(svg));
+
+        var logo = loader.Load("custom.svg");
+
+        Assert.NotNull(logo);
+        Assert.Equal(new System.Drawing.SizeF(24, 24), logo.LogoSize);
+        var root = XElement.Parse(logo.Data);
+        Assert.Equal("g", root.Name.LocalName);
+        Assert.Equal($"translate({expectedTranslate})", (string?)root.Attribute("transform"));
+        Assert.Equal("rect", Assert.Single(root.Elements()).Name.LocalName);
     }
 
     private static string Svg(int size) =>

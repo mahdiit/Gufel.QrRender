@@ -11,7 +11,24 @@ namespace Gufel.QrRender.Providers.Storage;
 public sealed class LogoLoader(ILogoRepository logoRepository) : ILogoLoader
 {
     private const int MaxSvgLogoCharacters = 1_000_000;
+    private static readonly char[] SvgViewBoxSeparators = [',', ' ', '\t', '\r', '\n', '\f'];
     private readonly ConcurrentDictionary<string, QrLogo> _embeddedLogoCache = new(StringComparer.Ordinal);
+
+    private static bool TryParseViewBox(string? viewBox, out float minX, out float minY, out float width, out float height)
+    {
+        minX = minY = width = height = 0;
+        if (string.IsNullOrWhiteSpace(viewBox))
+            return false;
+
+        var values = viewBox.Split(SvgViewBoxSeparators, StringSplitOptions.RemoveEmptyEntries);
+        if (values.Length != 4)
+            return false;
+
+        return float.TryParse(values[0], NumberStyles.Float, CultureInfo.InvariantCulture, out minX)
+            && float.TryParse(values[1], NumberStyles.Float, CultureInfo.InvariantCulture, out minY)
+            && float.TryParse(values[2], NumberStyles.Float, CultureInfo.InvariantCulture, out width)
+            && float.TryParse(values[3], NumberStyles.Float, CultureInfo.InvariantCulture, out height);
+    }
 
     private static QrLogo ImageLoad(byte[] imageData)
     {
@@ -61,16 +78,15 @@ public sealed class LogoLoader(ILogoRepository logoRepository) : ILogoLoader
             throw new ArgumentException("Svg document element is missing", svgContent);
 
         System.Drawing.SizeF logoSize;
+        var originX = 0f;
+        var originY = 0f;
         if (doc.DocumentElement.HasAttribute("viewBox"))
         {
             var viewBoxAttr = doc.DocumentElement.Attributes["viewBox"];
-            var viewBoxData = viewBoxAttr?.Value.Split(' ');
-            if (viewBoxData == null || viewBoxData.Length != 4)
+            if (!TryParseViewBox(viewBoxAttr?.Value, out originX, out originY, out var width, out var height))
                 throw new ArgumentException("Svg width or height is missing", svgContent);
 
-            logoSize = new System.Drawing.SizeF(
-                Convert.ToSingle(viewBoxData[2], cl),
-                Convert.ToSingle(viewBoxData[3], cl));
+            logoSize = new System.Drawing.SizeF(width, height);
         }
         else if (doc.DocumentElement.HasAttribute("width")
                  && doc.DocumentElement.HasAttribute("height"))
@@ -83,9 +99,16 @@ public sealed class LogoLoader(ILogoRepository logoRepository) : ILogoLoader
         else
             throw new ArgumentException("Svg width or height is missing", svgContent);
 
+        var innerXml = doc.DocumentElement.InnerXml;
+        if (originX != 0 || originY != 0)
+        {
+            innerXml = string.Create(CultureInfo.InvariantCulture,
+                $"<g transform=\"translate({-originX},{-originY})\">{innerXml}</g>");
+        }
+
         return new QrLogo()
         {
-            Data = doc.DocumentElement.InnerXml,
+            Data = innerXml,
             IsSvg = true,
             LogoSize = logoSize
         };
