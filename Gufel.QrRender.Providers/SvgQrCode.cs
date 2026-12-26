@@ -44,6 +44,16 @@ public sealed class SvgQrCode(IResourceRepository storage)
 
         LicenseManager.Validate();
 
+        string? gradientMask = null;
+        if (option.Colors.BackgroundType != QrColorType.Solid)
+        {
+            var color = option.Colors.Gradient
+                ?? throw new ArgumentException("Colors.Gradient is required for linear and radial gradients.", nameof(option));
+            var format = option.Colors.BackgroundType == QrColorType.LinearGradient ? LinearGradientSvg : RadialGradientSvg;
+            gradientMask = string.Format(format, option.Colors.Body.ToHtmlRgb(), color.ToHtmlRgb())
+                + Environment.NewLine + "<mask id=\"gmask\">";
+        }
+
         var boxCount = QrCodeData.ModuleMatrix.Count - 8;
         var pixelsPerModule = option.BoxSize / (double)boxCount;
 
@@ -58,33 +68,19 @@ public sealed class SvgQrCode(IResourceRepository storage)
         svgFile.AppendLine($@"<rect x=""0"" y=""0"" width=""{option.ViewWidth}"" height=""{option.ViewWidth}"" fill=""{option.Colors.Background.ToHtmlRgb()}"" />");
         svgFile.AppendLine("<g transform=\"translate(" + option.QuietZone + "," + option.QuietZone + ")\" id=\"MainGraphicLayer\">");
 
-        if (option.Colors.BackgroundType != QrColorType.Solid
-            && option.Eyes.HasGradient
-            && option.Colors.Gradient.HasValue)
-        {
-            svgFile.AppendLine(string.Format(option.Colors.BackgroundType == QrColorType.LinearGradient ? LinearGradientSvg : RadialGradientSvg,
-                option.Colors.Body.ToHtmlRgb(),
-                option.Colors.Gradient.Value.ToHtmlRgb()));
-            svgFile.AppendLine("<mask id=\"gmask\">");
-        }
+        if (gradientMask != null && option.Eyes.HasGradient)
+            svgFile.AppendLine(gradientMask);
 
         CreateEyeFrame(option, svgFile, pixelsPerModule, boxSize);
 
         CreateEyeBall(option, svgFile, pixelsPerModule, boxCount);
 
-        if (option.Colors.BackgroundType != QrColorType.Solid
-            && !option.Eyes.HasGradient
-            && option.Colors.Gradient.HasValue)
-        {
-            svgFile.AppendLine(string.Format(option.Colors.BackgroundType == QrColorType.LinearGradient ? LinearGradientSvg : RadialGradientSvg,
-                option.Colors.Body.ToHtmlRgb(),
-                option.Colors.Gradient.Value.ToHtmlRgb()));
-            svgFile.AppendLine("<mask id=\"gmask\">");
-        }
+        if (gradientMask != null && !option.Eyes.HasGradient)
+            svgFile.AppendLine(gradientMask);
 
         CreatePixel(option, svgFile, boxCount, pixelsPerModule);
 
-        if (option.Colors.BackgroundType != QrColorType.Solid)
+        if (gradientMask != null)
         {
             svgFile.AppendLine("</mask></defs>");
             svgFile.AppendLine(string.Format(GradientMaskPixel, boxSize, boxSize));
