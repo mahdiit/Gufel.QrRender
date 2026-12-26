@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.9
+
+### Fixed
+
+- [#11](https://github.com/mahdiit/Gufel.QrRender/issues/11) — SVG logo `viewBox` parsing accepts comma-separated and repeated-whitespace coordinate lists, and nonzero origins are preserved with a compensating translation so logos render in the intended bounds.
+
 ## 2.0.8
 
 ### Fixed
