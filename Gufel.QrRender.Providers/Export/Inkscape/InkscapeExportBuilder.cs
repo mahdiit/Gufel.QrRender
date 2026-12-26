@@ -1,4 +1,5 @@
 ﻿using CliWrap;
+using System.Globalization;
 using System.Text;
 
 namespace Gufel.QrRender.Providers.Export.Inkscape;
@@ -162,16 +163,16 @@ public class InkscapeExportBuilder(string inkscapePath)
             str.Append("--export-overwrite ");
 
         if (_dpi.HasValue)
-            str.Append($"--export-dpi={_dpi} ");
+            str.Append(CultureInfo.InvariantCulture, $"--export-dpi={_dpi} ");
 
         if (_width.HasValue)
-            str.Append($"--export-width={_width} ");
+            str.Append(CultureInfo.InvariantCulture, $"--export-width={_width} ");
 
         if (_height.HasValue)
-            str.Append($"--export-height={_height} ");
+            str.Append(CultureInfo.InvariantCulture, $"--export-height={_height} ");
 
         if (_margin.HasValue)
-            str.Append($"--export-margin={_margin} ");
+            str.Append(CultureInfo.InvariantCulture, $"--export-margin={_margin} ");
 
         if (_pdfVersion != null)
             str.Append($"--export-pdf-version={(_pdfVersion == InkscapePdfVersion.v1_5 ? "1.5" : "1.4")} ");
@@ -180,7 +181,7 @@ public class InkscapeExportBuilder(string inkscapePath)
             str.Append($"--export-background={_backgroundColor} ");
 
         if (_backgroundOpacity.HasValue)
-            str.Append($"--export-background-opacity={_backgroundOpacity} ");
+            str.Append(CultureInfo.InvariantCulture, $"--export-background-opacity={_backgroundOpacity} ");
 
         if (_pngColorMode != null)
             str.Append($"--export-png-color-mode={_pngColorMode} ");
