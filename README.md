@@ -4,11 +4,11 @@
 
 Based on [`QRCoder`](https://github.com/Shane32/QRCoder) [`nuget`](https://www.nuget.org/packages/QRCoder) package, this package exports qrcode as high quality verctor svg format with customization and templates. You can also export svg as png or pdf with helper services and tools.
 
-Choose from [29 predefined templates](/Asset/template.md) to render an SVG QR code.
+Choose from [29 predefined templates](https://github.com/mahdiit/Gufel.QrRender/blob/master/Asset/template.md) to render an SVG QR code.
 
 Version 2.0.0 requires .NET 10. Custom raster logos can be PNG, JPEG, GIF, BMP, WebP or TIFF.
 
-| <img src="/Asset/template/13.png" width="60%" alt="13">  | <img src="/Asset/template/15.png" width="60%" alt="14"> |
+| <img src="https://raw.githubusercontent.com/mahdiit/Gufel.QrRender/master/Asset/template/13.png" width="60%" alt="13">  | <img src="https://raw.githubusercontent.com/mahdiit/Gufel.QrRender/master/Asset/template/15.png" width="60%" alt="15"> |
 |:---:|:--:|
 
 ## Installation
@@ -36,22 +36,9 @@ See [docs/releasing.md](https://github.com/mahdiit/Gufel.QrRender/blob/master/do
 7. ⭐ Sample and Dockerized project
 8. ⭐ Outputs work on all operating systems: Linux, Mac and Windows
 
-| ![Vectorized](/Asset/diff/Vectorized.png)  | ![Rasterisation](/Asset/diff/Rasterisation.png)
+| ![Vectorized](https://raw.githubusercontent.com/mahdiit/Gufel.QrRender/master/Asset/diff/Vectorized.png)  | ![Rasterisation](https://raw.githubusercontent.com/mahdiit/Gufel.QrRender/master/Asset/diff/Rasterisation.png)
 |:---:|:--:|
 | Vectorized | Rasterized |
-
-## ☕ Buy Me a Coffee
-I spent many hours and produced a lot of code
-
-testing and testing and testing
-refactoring and refactoring
-
-If you'd like to support this project, you can send crypto to:
-
-**Bitcoin (BTC)**  `18gMqPRoLmG9vMvFYgdREpAtYPafYC2r5B`
-
-**Dogecoin (DOGE)** `DNrtbptXEpWjniJ7zTMH14namJd38494Sv`
-
 
 ## Build and test
 
@@ -89,8 +76,8 @@ next pass `qrCodeData` to main svg creator:
  using var svgRenderer = new SvgQrCode(app.GetRequiredService<IResourceRepository>());
  svgRenderer.SetQRCodeData(qrCodeData);
 ```
-to complete creation of high quality vector qrcode you need to pass [options](/Asset/graphics.md) or template. simple way is predefined template. 
-see [template list](/Asset/template.md)
+to complete creation of high quality vector qrcode you need to pass [options](https://github.com/mahdiit/Gufel.QrRender/blob/master/Asset/graphics.md) or template. simple way is predefined template. 
+see [template list](https://github.com/mahdiit/Gufel.QrRender/blob/master/Asset/template.md)
 ```csharp
 svgRenderer.GetGraphic(templateId: 1).SvgContent
 ```
@@ -153,5 +140,5 @@ MagickNetExport.SvgToPdf(svgPath, svgPath + "-magick.pdf");
 MagickNetExport.SvgToPng(svgPath, svgPath + "-magick.png");
 ```
 ## License
-By using this software, you agree to the terms of either the GPLv3 license or the commercial license, depending on your use in [LICENSE](License.md).
+By using this software, you agree to the terms of either the GPLv3 license or the commercial license, depending on your use in [LICENSE](https://github.com/mahdiit/Gufel.QrRender/blob/master/License.md).
 
