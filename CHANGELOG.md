@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.11
+
+### Fixed
+
+- [#13](https://github.com/mahdiit/Gufel.QrRender/issues/13) — `TemplateDataItem.QuietZonePixel` is now nullable so omitted margins fall back to the automatic box-size default instead of becoming zero. Explicit zero margins are preserved, positive values override the default, and negative values are ignored. The template guide documents the behavior.
+
 ## 2.0.10
 
 ### Fixed
