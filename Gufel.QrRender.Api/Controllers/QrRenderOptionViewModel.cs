@@ -25,7 +25,6 @@ namespace Gufel.QrRender.Api.Controllers
     public record QrRenderOptionViewModel
     {
         [Required]
-        [Range(0, 21)]
         public byte Body { get; init; }
 
         [Required]
@@ -66,11 +65,9 @@ namespace Gufel.QrRender.Api.Controllers
         public string BallColor { get; init; }
 
         [Required]
-        [Range(0, 24)]
         public byte Frame { get; init; }
 
         [Required]
-        [Range(0, 27)]
         public byte Ball { get; init; }
     }
 

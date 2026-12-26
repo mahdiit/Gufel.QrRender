@@ -21,13 +21,16 @@ namespace Gufel.QrRender.SampleConsoleApp
             var services = new ServiceCollection();
             services.AddSingleton<ILogoRepository, StaticLogoRepository>();
             services.AddSingleton<ILogoLoader, LogoLoader>();
-            services.AddSingleton<IResourceRepository, StaticResourceRepository>();
+            services.AddSingleton<StaticResourceRepository>();
+            services.AddSingleton<IResourceRepository>(sp => sp.GetRequiredService<StaticResourceRepository>());
+            services.AddSingleton<IResourceCatalog>(sp => sp.GetRequiredService<StaticResourceRepository>());
 
             var app = services.BuildServiceProvider();
 
             using var qrCodeData = QRCodeGenerator.GenerateQrCode("https://github.com/mahdiit", QRCodeGenerator.ECCLevel.M);
             using var svgRenderer = new SvgQrCode(app.GetRequiredService<IResourceRepository>());
             svgRenderer.SetQRCodeData(qrCodeData);
+            var catalog = app.GetRequiredService<IResourceCatalog>();
 
             var dir = new DirectoryInfo("svg-output");
             if (!dir.Exists)
@@ -38,9 +41,10 @@ namespace Gufel.QrRender.SampleConsoleApp
             inkscape.ExportType([InkscapeExportTypes.pdf, InkscapeExportTypes.png]);
 
             var timer = Stopwatch.StartNew();
-            for (var i = 1; i <= 29; i++)
+            foreach (var template in catalog.Templates)
             {
-                Console.WriteLine($"--- Export {i} ---");
+                var i = template.Code;
+                Console.WriteLine($"--- Export {i} ({template.Name}) ---");
                 var svgPath = Path.Combine(dir.FullName, $"output-template-{i}.svg");
                 File.WriteAllText(svgPath, svgRenderer.GetGraphic(templateId: i).SvgContent);
 

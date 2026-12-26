@@ -1,6 +1,8 @@
+using Gufel.QrRender.Api.Controllers;
+using Gufel.QrRender.Models;
+using Gufel.QrRender.Models.Storage.Model;
 using Gufel.QrRender.Providers.License;
 using Gufel.QrRender.Providers.Storage;
-using Gufel.QrRender.Api.Controllers;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
@@ -19,16 +21,167 @@ public class QrCodeControllerTests
     public async Task ExportReturnsFileContentsWithoutAWebRoot(UiExportType type, string mime, string signature)
     {
         LicenseManager.SetLicense(LicenseType.OpenSource);
-        var resources = new StaticResourceRepository(new LogoLoader(new StaticLogoRepository()));
-        var controller = new QrCodeController(new ConfigurationManager(), resources)
-        {
-            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
-        };
+        var resources = CreateRepository();
+        var controller = CreateController(resources);
 
         var result = await controller.GetByTemplateId(1, type, UiServiceType.MagicNet, "sample", QRCodeGenerator.ECCLevel.H);
 
         var file = Assert.IsType<FileContentResult>(result);
         Assert.Equal(mime, file.ContentType);
         Assert.Equal(signature, Convert.ToHexString(file.FileContents.AsSpan(0, 4)));
+    }
+
+    [Fact]
+    public async Task MissingTemplateIdFailsValidationWithAvailableIds()
+    {
+        LicenseManager.SetLicense(LicenseType.OpenSource);
+        var controller = CreateController(CreateRepository());
+
+        var result = await controller.GetByTemplateId(30, UiExportType.Svg, UiServiceType.MagicNet,
+            "sample", QRCodeGenerator.ECCLevel.M);
+
+        var badRequest = Assert.IsType<BadRequestObjectResult>(result);
+        var problem = Assert.IsType<ValidationProblemDetails>(badRequest.Value);
+        Assert.Equal(400, problem.Status);
+        Assert.True(problem.Errors.ContainsKey("templateId"));
+        Assert.Contains("30", problem.Errors["templateId"][0]);
+        Assert.Contains("1", problem.Errors["templateId"][0]);
+        Assert.Contains("29", problem.Errors["templateId"][0]);
+    }
+
+    [Fact]
+    public async Task DesignPackTemplateWithNonconsecutiveIdIsAccepted()
+    {
+        LicenseManager.SetLicense(LicenseType.OpenSource);
+        var pack = DesignPack.FromJson(
+            """
+            {
+              "Version": 1,
+              "Templates": [
+                { "Code": 105, "Name": "Pack Preset", "Body": 0, "Frame": 40, "Ball": 0 }
+              ],
+              "Graphics": [
+                {
+                  "GraphicID": "40",
+                  "GraphicTypeCode": 1,
+                  "GraphicData": "<rect x=\"15\" y=\"15\" width=\"70\" height=\"70\" style=\"fill:none;\" />",
+                  "TopLeft": "",
+                  "TopRight": "",
+                  "BottomLeft": "",
+                  "GraphicSize": 100
+                }
+              ]
+            }
+            """);
+        var resources = new StaticResourceRepository(new LogoLoader(new StaticLogoRepository()), pack);
+        var controller = CreateController(resources);
+
+        var validResult = await controller.GetByTemplateId(105, UiExportType.Svg, UiServiceType.MagicNet,
+            "sample", QRCodeGenerator.ECCLevel.M);
+
+        Assert.IsType<FileContentResult>(validResult);
+
+        var missingResult = await controller.GetByTemplateId(106, UiExportType.Svg, UiServiceType.MagicNet,
+            "sample", QRCodeGenerator.ECCLevel.M);
+
+        var badRequest = Assert.IsType<BadRequestObjectResult>(missingResult);
+        var problem = Assert.IsType<ValidationProblemDetails>(badRequest.Value);
+        Assert.Contains("106", problem.Errors["templateId"][0]);
+        Assert.Contains("105", problem.Errors["templateId"][0]);
+    }
+
+    [Fact]
+    public async Task DesignPackBodyStyleIsAcceptedByOptionValidation()
+    {
+        LicenseManager.SetLicense(LicenseType.OpenSource);
+        var bodyGraphics = Enumerable.Range(0, 16)
+            .Select(bits => new GraphicDataItem
+            {
+                GraphicID = $"22-{Convert.ToString(bits, 2).PadLeft(4, '0')}",
+                GraphicTypeCode = (byte)QrGraphicType.Body,
+                GraphicData = "<rect x=\"10\" y=\"10\" width=\"80\" height=\"80\" />",
+                GraphicSize = 100
+            })
+            .ToArray();
+        var pack = new DesignPack
+        {
+            Version = DesignPack.CurrentVersion,
+            Graphics = bodyGraphics
+        };
+        var resources = new StaticResourceRepository(new LogoLoader(new StaticLogoRepository()), pack);
+        var controller = CreateController(resources);
+
+        var result = await controller.GetByOption(CreateRequest(body: 22));
+
+        Assert.IsType<FileContentResult>(result);
+    }
+
+    [Theory]
+    [InlineData(22, 0, 0, "Option.Body", "22")]
+    [InlineData(0, 25, 0, "Option.Eyes.UpperLeft.Frame", "25")]
+    [InlineData(0, 0, 28, "Option.Eyes.UpperLeft.Ball", "28")]
+    public async Task UnsupportedOptionGraphicIdsFailValidation(byte body, byte frame, byte ball,
+        string errorKey, string expectedId)
+    {
+        LicenseManager.SetLicense(LicenseType.OpenSource);
+        var controller = CreateController(CreateRepository());
+        var request = CreateRequest(body, frame, ball);
+
+        var result = await controller.GetByOption(request);
+
+        var badRequest = Assert.IsType<BadRequestObjectResult>(result);
+        var problem = Assert.IsType<ValidationProblemDetails>(badRequest.Value);
+        Assert.Equal(400, problem.Status);
+        Assert.True(problem.Errors.ContainsKey(errorKey));
+        Assert.Contains(expectedId, problem.Errors[errorKey][0]);
+    }
+
+    private static StaticResourceRepository CreateRepository()
+    {
+        return new StaticResourceRepository(new LogoLoader(new StaticLogoRepository()));
+    }
+
+    private static QrCodeController CreateController(StaticResourceRepository resources)
+    {
+        return new QrCodeController(new ConfigurationManager(), resources, resources)
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
+    }
+
+    private static QrRenderByOption CreateRequest(byte body = 0, byte frame = 0, byte ball = 0)
+    {
+        QrEyeViewModel Eye() => new()
+        {
+            Frame = frame,
+            Ball = ball,
+            FrameColor = "#000000",
+            BallColor = "#000000"
+        };
+
+        return new QrRenderByOption
+        {
+            Payload = "sample",
+            ExportType = UiExportType.Svg,
+            ServiceType = UiServiceType.MagicNet,
+            Level = QRCodeGenerator.ECCLevel.M,
+            Option = new QrRenderOptionViewModel
+            {
+                Body = body,
+                BoxSize = 512,
+                Eyes = new QrEyesViewModel
+                {
+                    UpperLeft = Eye(),
+                    UpperRight = Eye(),
+                    LowerLeft = Eye()
+                },
+                Colors = new QrColorsViewModel
+                {
+                    Body = "#000000",
+                    Background = "#FFFFFF",
+                    BackgroundType = QrColorType.Solid
+                }
+            }
+        };
     }
 }

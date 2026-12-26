@@ -2,6 +2,28 @@
 static resource manager contains pre-defined templates, this template can be extended.
 templates are simple way to create qr-code they convert to `QrRenderOption` and are then used by api
 
+`StaticResourceRepository` implements `IResourceCatalog`, so templates and supported graphic IDs can be listed and validated at runtime. The 29 embedded presets are always available. A version 1 `DesignPack` JSON document can add templates and graphics with nonconsecutive IDs:
+
+```json
+{
+    "Version": "1",
+    "Templates": [
+        {
+            "Code": "105",
+            "Name": "Custom Preset",
+            "Body": "6",
+            "Frame": "12",
+            "Ball": "13",
+            "BodyColor": "#2C4270",
+            "BackgroundColor": "#FFFFFF"
+        }
+    ],
+    "Graphics": []
+}
+```
+
+Load it with `DesignPack.FromJson(json)` and pass it to `new StaticResourceRepository(logoLoader, pack)`. Pack template codes must be unique and cannot replace built-in presets, and pack templates must reference existing frame, ball, and body graphic IDs. Unsupported pack versions throw `NotSupportedException`; the built-in catalog remains usable.
+
 ```csharp
 public record TemplateDataItem
 {
