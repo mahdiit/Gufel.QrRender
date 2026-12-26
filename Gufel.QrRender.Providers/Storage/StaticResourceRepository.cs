@@ -5,27 +5,52 @@ using Gufel.QrRender.Models.Storage.Model;
 
 namespace Gufel.QrRender.Providers.Storage;
 
-public class StaticResourceRepository
-    (ILogoLoader logoStorage)
-    : IResourceRepository
+public class StaticResourceRepository : IResourceRepository
 {
     private static readonly JsonSerializerOptions Options = new()
     {
         NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowReadingFromString
     };
 
-    private readonly IReadOnlyList<GraphicDataItem> _graphics = JsonSerializer.Deserialize<IReadOnlyList<GraphicDataItem>>(Properties.Resources.GraphicData, Options)!;
+    private readonly ILogoLoader _logoStorage;
+    private readonly Dictionary<(byte GraphicTypeCode, string GraphicID), GraphicDataItem> _graphics;
+    private readonly IReadOnlyList<TemplateDataItem> _templates;
 
-    private readonly IReadOnlyList<TemplateDataItem> _templates = JsonSerializer.Deserialize<IReadOnlyList<TemplateDataItem>>(Properties.Resources.Template, Options)!;
+    public StaticResourceRepository(ILogoLoader logoStorage)
+        : this(logoStorage,
+            JsonSerializer.Deserialize<IReadOnlyList<GraphicDataItem>>(Properties.Resources.GraphicData, Options)!,
+            JsonSerializer.Deserialize<IReadOnlyList<TemplateDataItem>>(Properties.Resources.Template, Options)!)
+    {
+    }
+
+    internal StaticResourceRepository(
+        ILogoLoader logoStorage,
+        IReadOnlyList<GraphicDataItem> graphics,
+        IReadOnlyList<TemplateDataItem> templates)
+    {
+        _logoStorage = logoStorage;
+        _graphics = BuildGraphicIndex(graphics);
+        _templates = templates;
+    }
+
+    private static Dictionary<(byte GraphicTypeCode, string GraphicID), GraphicDataItem> BuildGraphicIndex(
+        IReadOnlyList<GraphicDataItem> graphics)
+    {
+        var index = new Dictionary<(byte GraphicTypeCode, string GraphicID), GraphicDataItem>(graphics.Count);
+        foreach (var graphic in graphics)
+        {
+            var key = (graphic.GraphicTypeCode, graphic.GraphicID);
+            if (!index.TryAdd(key, graphic))
+                throw new InvalidOperationException(
+                    $"Duplicate graphic entry for GraphicTypeCode={key.GraphicTypeCode}, GraphicID={key.GraphicID}.");
+        }
+
+        return index;
+    }
 
     public GraphicDataItem GetGraphic(string id, QrGraphicType graphicType)
     {
-        var result = _graphics?
-            .FirstOrDefault(x =>
-                x.GraphicID == id
-                && x.GraphicTypeCode == (byte)graphicType);
-
-        if (result == null)
+        if (!_graphics.TryGetValue(((byte)graphicType, id), out var result))
             throw new Exception("element not found GraphicID=" + id);
 
         return result;
@@ -74,7 +99,7 @@ public class StaticResourceRepository
 
         if (string.IsNullOrEmpty(template.Logo)) return result;
 
-        result.Logo = logoStorage.Load(template.Logo);
+        result.Logo = _logoStorage.Load(template.Logo);
 
         return result;
     }
