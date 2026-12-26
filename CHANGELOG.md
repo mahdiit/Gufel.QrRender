@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.8
+
+### Fixed
+
+- [#10](https://github.com/mahdiit/Gufel.QrRender/issues/10) — SVG logo parsing prohibits DTDs and entity declarations, disables external resolution and rejects documents over 1,000,000 characters with `InvalidDataException` before embedding. The bundled Facebook logo no longer carries a DTD declaration.
+
 ## 2.0.7
 
 ### Fixed
