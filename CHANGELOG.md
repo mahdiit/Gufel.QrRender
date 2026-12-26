@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.13
+
+### Fixed
+
+- [#17](https://github.com/mahdiit/Gufel.QrRender/issues/17) — SVG logos with zero, negative, or non-finite dimensions are rejected with an `ArgumentException` instead of emitting an infinite scale.
+- [#18](https://github.com/mahdiit/Gufel.QrRender/issues/18) — `QrRenderOption.Validate()` rejects non-positive `BoxSize` and negative `QuietZone` values before rendering, while explicit zero margins remain allowed.
+- [#19](https://github.com/mahdiit/Gufel.QrRender/issues/19) — Unknown template and graphic lookups now throw `KeyNotFoundException` with the missing template ID or graphic category and ID instead of generic `Exception`.
+
 ## 2.0.12
 
 ### Fixed
