@@ -10,7 +10,7 @@ public record TemplateDataItem
     public string FrameColor { get; init; }
     public string BallColor { get; init; }
     public string BackgroundColor { get; init; }
-    public int QuietZonePixel { get; init; }
+    public int? QuietZonePixel { get; init; }
     public byte Frame { get; init; }
     public byte Ball { get; init; }
     public byte Body { get; init; }
@@ -65,7 +65,7 @@ public enum QrColorType
 
 gradiant colors are first `BodyColor` and second `BodyColorGradient`
 
-there is `QuietZonePixel` around the main barcode that makes the qrcode reader read the code better, this property can calculate automatically if not set.
+there is `QuietZonePixel` around the main barcode that makes the qrcode reader read the code better. Set a positive value to use an explicit margin in pixels, or `0` to explicitly disable the margin. When the property is omitted (`null`), the margin is calculated automatically from the box size (7% of the box size, e.g. 140 px for the 2000 px template canvas). Negative values are ignored and fall back to the automatic margin.
 
 | <img src="/Asset/template/1.png" width="" alt="1">  | <img src="/Asset/template/2.png" width="" alt="2"> |<img src="/Asset/template/3.png" width="" alt="3"> |
 |:---:|:--:|:---:|

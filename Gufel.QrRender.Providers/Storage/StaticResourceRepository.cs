@@ -94,8 +94,8 @@ public class StaticResourceRepository : IResourceRepository
             result.Eyes.HasGradient = template.GradientOnEyes.GetValueOrDefault() == 1;
         }
 
-        if (template.QuietZonePixel >= 0)
-            result.QuietZone = template.QuietZonePixel;
+        if (template.QuietZonePixel is >= 0)
+            result.QuietZone = template.QuietZonePixel.Value;
 
         if (string.IsNullOrEmpty(template.Logo)) return result;
 
