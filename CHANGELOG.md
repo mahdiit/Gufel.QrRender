@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.2
+
+### Fixed
+
+- [#4](https://github.com/mahdiit/Gufel.QrRender/issues/4) — SVG coordinates, SVG and raster logo transforms, and fractional Inkscape export arguments use invariant culture, so the same QR renders identically under decimal-comma cultures such as `de-DE`, `fa-IR` and `fr-FR`.
+
 ## 2.0.1
 
 ### Fixed

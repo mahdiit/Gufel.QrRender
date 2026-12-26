@@ -183,6 +183,116 @@ public class SvgQrCodeTests
     }
 
     [Theory]
+    [InlineData("de-DE")]
+    [InlineData("fa-IR")]
+    [InlineData("fr-FR")]
+    [InlineData("ar-SA")]
+    public void AllTemplatesRenderIdenticallyAcrossCultures(string cultureName)
+    {
+        var originalCulture = CultureInfo.CurrentCulture;
+        var originalUiCulture = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+            CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
+            var expected = Enumerable.Range(1, 19).ToDictionary(id => id, id => RenderTemplate(id));
+
+            var culture = CultureInfo.GetCultureInfo(cultureName);
+            CultureInfo.CurrentCulture = culture;
+            CultureInfo.CurrentUICulture = culture;
+            foreach (var (templateId, svg) in expected)
+            {
+                var actual = RenderTemplate(templateId);
+                Assert.True(svg == actual, $"Template {templateId} rendered differently under {cultureName}.");
+            }
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = originalCulture;
+            CultureInfo.CurrentUICulture = originalUiCulture;
+        }
+    }
+
+    [Theory]
+    [InlineData("de-DE")]
+    [InlineData("fa-IR")]
+    [InlineData("fr-FR")]
+    [InlineData("ar-SA")]
+    public void FractionalSvgLogoTransformUsesInvariantCulture(string cultureName)
+    {
+        var option = new QrRenderOption(129)
+        {
+            Logo = new QrLogo { IsSvg = true, LogoSize = new SizeF(100, 100), Data = "<path id=\"mark\" />" }
+        };
+        var originalCulture = CultureInfo.CurrentCulture;
+        var originalUiCulture = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+            CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
+            var expected = Render(option).SvgContent;
+
+            var culture = CultureInfo.GetCultureInfo(cultureName);
+            CultureInfo.CurrentCulture = culture;
+            CultureInfo.CurrentUICulture = culture;
+            var actual = Render(option).SvgContent;
+
+            Assert.Equal(expected, actual);
+            var logo = XElement.Parse(actual).Descendants(Svg + "path").Single(p => (string?)p.Attribute("id") == "mark");
+            Assert.Equal("translate(48.375,48.375) scale(0.3225, 0.3225)", (string?)logo.Parent!.Attribute("transform"));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = originalCulture;
+            CultureInfo.CurrentUICulture = originalUiCulture;
+        }
+    }
+
+    [Theory]
+    [InlineData("de-DE")]
+    [InlineData("fa-IR")]
+    [InlineData("fr-FR")]
+    [InlineData("ar-SA")]
+    public void FractionalRasterLogoTransformAndDimensionsUseInvariantCulture(string cultureName)
+    {
+        using var logo = new SKBitmap(120, 60);
+        logo.Erase(SKColors.Red);
+        using var png = logo.Encode(SKEncodedImageFormat.Png, 100);
+        var option = new QrRenderOption(129)
+        {
+            Logo = new QrLogo
+            {
+                Data = "data:image/png;base64," + Convert.ToBase64String(png.AsSpan()),
+                LogoSize = new SizeF(logo.Width, logo.Height)
+            }
+        };
+        var originalCulture = CultureInfo.CurrentCulture;
+        var originalUiCulture = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+            CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
+            var expected = Render(option).SvgContent;
+
+            var culture = CultureInfo.GetCultureInfo(cultureName);
+            CultureInfo.CurrentCulture = culture;
+            CultureInfo.CurrentUICulture = culture;
+            var actual = Render(option).SvgContent;
+
+            Assert.Equal(expected, actual);
+            var image = Assert.Single(XElement.Parse(actual).Descendants(Svg + "image"));
+            Assert.Equal("translate(48.375,56.4375)", (string?)image.Parent!.Attribute("transform"));
+            Assert.Equal("32.25", (string?)image.Attribute("width"));
+            Assert.Equal("16.125", (string?)image.Attribute("height"));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = originalCulture;
+            CultureInfo.CurrentUICulture = originalUiCulture;
+        }
+    }
+
+    [Theory]
     [InlineData(QrColorType.LinearGradient, false)]
     [InlineData(QrColorType.LinearGradient, true)]
     [InlineData(QrColorType.RadialGradient, false)]
@@ -237,6 +347,15 @@ public class SvgQrCodeTests
         option.Colors.Gradient = gradient;
         option.Eyes.HasGradient = includeEyes;
         return Render(option).SvgContent;
+    }
+
+    private static string RenderTemplate(int templateId)
+    {
+        LicenseManager.SetLicense(LicenseType.OpenSource);
+        using var data = QRCodeGenerator.GenerateQrCode(Payload, QRCodeGenerator.ECCLevel.M);
+        using var renderer = new SvgQrCode(new StaticResourceRepository(new LogoLoader(new StaticLogoRepository())));
+        renderer.SetQRCodeData(data);
+        return renderer.GetGraphic(templateId).SvgContent;
     }
 
     private static (string SvgContent, int BoxSize) Render(QrRenderOption option, string payload = Payload)

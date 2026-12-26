@@ -49,7 +49,7 @@ public sealed class SvgQrCode(IResourceRepository storage)
             var color = option.Colors.Gradient
                 ?? throw new ArgumentException("Colors.Gradient is required for linear and radial gradients.", nameof(option));
             var format = option.Colors.BackgroundType == QrColorType.LinearGradient ? LinearGradientSvg : RadialGradientSvg;
-            gradientMask = string.Format(format, option.Colors.Body.ToHtmlRgb(), color.ToHtmlRgb())
+            gradientMask = string.Format(CultureInfo.InvariantCulture, format, option.Colors.Body.ToHtmlRgb(), color.ToHtmlRgb())
                 + Environment.NewLine + "<mask id=\"gmask\">";
         }
 
@@ -57,11 +57,11 @@ public sealed class SvgQrCode(IResourceRepository storage)
         var boxSize = option.BoxSize;
         var pixelsPerModule = boxSize / (double)boxCount;
 
-        var svgSizeAttributes = $"width=\"{option.ViewWidth}\" height=\"{option.ViewWidth}\"";
-        var svgFile = new StringBuilder($"""<svg version="1.1" baseProfile="full" shape-rendering="crispEdges" {svgSizeAttributes} viewBox="0 0 {option.ViewWidth} {option.ViewWidth}" xmlns="http://www.w3.org/2000/svg">""");
+        var svgSizeAttributes = string.Create(CultureInfo.InvariantCulture, $"width=\"{option.ViewWidth}\" height=\"{option.ViewWidth}\"");
+        var svgFile = new StringBuilder(string.Create(CultureInfo.InvariantCulture, $"""<svg version="1.1" baseProfile="full" shape-rendering="crispEdges" {svgSizeAttributes} viewBox="0 0 {option.ViewWidth} {option.ViewWidth}" xmlns="http://www.w3.org/2000/svg">"""));
 
-        svgFile.AppendLine($"""<rect x="0" y="0" {svgSizeAttributes} fill="{option.Colors.Background.ToHtmlRgb()}" />""");
-        svgFile.AppendLine("<g transform=\"translate(" + option.QuietZone + "," + option.QuietZone + ")\" id=\"MainGraphicLayer\">");
+        svgFile.AppendLine(string.Create(CultureInfo.InvariantCulture, $"""<rect x="0" y="0" {svgSizeAttributes} fill="{option.Colors.Background.ToHtmlRgb()}" />"""));
+        svgFile.AppendLine(string.Create(CultureInfo.InvariantCulture, $"<g transform=\"translate({option.QuietZone},{option.QuietZone})\" id=\"MainGraphicLayer\">"));
 
         if (gradientMask != null && option.Eyes.HasGradient)
             svgFile.AppendLine(gradientMask);
@@ -78,7 +78,7 @@ public sealed class SvgQrCode(IResourceRepository storage)
         if (gradientMask != null)
         {
             svgFile.AppendLine("</mask></defs>");
-            svgFile.AppendLine(string.Format(GradientMaskPixel, boxSize, boxSize));
+            svgFile.AppendLine(string.Format(CultureInfo.InvariantCulture, GradientMaskPixel, boxSize, boxSize));
         }
 
         CreateLogo(option, svgFile);
@@ -131,7 +131,7 @@ public sealed class SvgQrCode(IResourceRepository storage)
                     svgFile.AppendLine(CultureInfo.InvariantCulture, $"""<rect x="{x}" y="{y}" width="{pixelsPerModule}" height="{pixelsPerModule}" fill="{pixelColor.ToHtmlRgb()}" />""");
                 else
                 {
-                    var graphicId = string.Format("{0}{1}{2}{3}",
+                    var graphicId = string.Format(CultureInfo.InvariantCulture, "{0}{1}{2}{3}",
                         QrCodeData.ModuleMatrix[yi - 1][xi] ? 1 : 0,
                         QrCodeData.ModuleMatrix[yi][xi - 1] ? 1 : 0,
                         QrCodeData.ModuleMatrix[yi + 1][xi] ? 1 : 0,
@@ -140,7 +140,7 @@ public sealed class SvgQrCode(IResourceRepository storage)
                     var graphicItem = storage.GetGraphic(option.Body + "-" + graphicId, QrGraphicType.Body);
                     var scaleSize = pixelsPerModule / graphicItem.GraphicSize;
 
-                    var pixel = string.Format(GraphicRotateColor, "", pixelColor.ToHtmlRgb(), graphicItem.GraphicData);
+                    var pixel = string.Format(CultureInfo.InvariantCulture, GraphicRotateColor, "", pixelColor.ToHtmlRgb(), graphicItem.GraphicData);
                     svgFile.AppendLine(PositionGraphic(x, y, scaleSize, pixel));
                 }
             }
@@ -157,19 +157,19 @@ public sealed class SvgQrCode(IResourceRepository storage)
         var graphicItem = storage.GetGraphic(option.Eyes.UpperLeft.Frame.ToString(), QrGraphicType.Frame);
 
         var eyeFrameColor = option.Colors.BackgroundType != QrColorType.Solid && option.Eyes.HasGradient ? Color.White : option.Eyes.UpperLeft.FrameColor;
-        var frame = string.Format(GraphicRotateColor, graphicItem.TopLeft, eyeFrameColor.ToHtmlRgb(), graphicItem.GraphicData);
+        var frame = string.Format(CultureInfo.InvariantCulture, GraphicRotateColor, graphicItem.TopLeft, eyeFrameColor.ToHtmlRgb(), graphicItem.GraphicData);
         svgFile.AppendLine(PositionGraphic(0, 0, eyeFrameSize / graphicItem.GraphicSize, frame));
 
         //top right
         graphicItem = storage.GetGraphic(option.Eyes.UpperRight.Frame.ToString(), QrGraphicType.Frame);
         eyeFrameColor = option.Colors.BackgroundType != QrColorType.Solid && option.Eyes.HasGradient ? Color.White : option.Eyes.UpperRight.FrameColor;
-        frame = string.Format(GraphicRotateColor, graphicItem.TopRight, eyeFrameColor.ToHtmlRgb(), graphicItem.GraphicData);
+        frame = string.Format(CultureInfo.InvariantCulture, GraphicRotateColor, graphicItem.TopRight, eyeFrameColor.ToHtmlRgb(), graphicItem.GraphicData);
         svgFile.AppendLine(PositionGraphic(boxSize - eyeFrameSize, 0, eyeFrameSize / graphicItem.GraphicSize, frame));
 
         //bottom left
         graphicItem = storage.GetGraphic(option.Eyes.LowerLeft.Frame.ToString(), QrGraphicType.Frame);
         eyeFrameColor = option.Colors.BackgroundType != QrColorType.Solid && option.Eyes.HasGradient ? Color.White : option.Eyes.LowerLeft.FrameColor;
-        frame = string.Format(GraphicRotateColor, graphicItem.BottomLeft, eyeFrameColor.ToHtmlRgb(), graphicItem.GraphicData);
+        frame = string.Format(CultureInfo.InvariantCulture, GraphicRotateColor, graphicItem.BottomLeft, eyeFrameColor.ToHtmlRgb(), graphicItem.GraphicData);
         svgFile.AppendLine(PositionGraphic(0, boxSize - eyeFrameSize, eyeFrameSize / graphicItem.GraphicSize, frame));
 
         svgFile.AppendLine("</g>");
@@ -185,17 +185,17 @@ public sealed class SvgQrCode(IResourceRepository storage)
         var graphicItem = storage.GetGraphic(option.Eyes.UpperLeft.Ball.ToString(), QrGraphicType.Ball);
 
         var eyeFrameColor = option.Colors.BackgroundType != QrColorType.Solid && option.Eyes.HasGradient ? Color.White : option.Eyes.UpperLeft.BallColor;
-        var frame = string.Format(GraphicRotateColor, graphicItem.TopLeft, eyeFrameColor.ToHtmlRgb(), graphicItem.GraphicData);
+        var frame = string.Format(CultureInfo.InvariantCulture, GraphicRotateColor, graphicItem.TopLeft, eyeFrameColor.ToHtmlRgb(), graphicItem.GraphicData);
         svgFile.AppendLine(PositionGraphic(near, near, ballSize / graphicItem.GraphicSize, frame));
 
         graphicItem = storage.GetGraphic(option.Eyes.UpperRight.Ball.ToString(), QrGraphicType.Ball);
         eyeFrameColor = option.Colors.BackgroundType != QrColorType.Solid && option.Eyes.HasGradient ? Color.White : option.Eyes.UpperRight.BallColor;
-        frame = string.Format(GraphicRotateColor, graphicItem.TopRight, eyeFrameColor.ToHtmlRgb(), graphicItem.GraphicData);
+        frame = string.Format(CultureInfo.InvariantCulture, GraphicRotateColor, graphicItem.TopRight, eyeFrameColor.ToHtmlRgb(), graphicItem.GraphicData);
         svgFile.AppendLine(PositionGraphic(far, near, ballSize / graphicItem.GraphicSize, frame));
 
         graphicItem = storage.GetGraphic(option.Eyes.LowerLeft.Ball.ToString(), QrGraphicType.Ball);
         eyeFrameColor = option.Colors.BackgroundType != QrColorType.Solid && option.Eyes.HasGradient ? Color.White : option.Eyes.LowerLeft.BallColor;
-        frame = string.Format(GraphicRotateColor, graphicItem.BottomLeft, eyeFrameColor.ToHtmlRgb(), graphicItem.GraphicData);
+        frame = string.Format(CultureInfo.InvariantCulture, GraphicRotateColor, graphicItem.BottomLeft, eyeFrameColor.ToHtmlRgb(), graphicItem.GraphicData);
         svgFile.AppendLine(PositionGraphic(near, far, ballSize / graphicItem.GraphicSize, frame));
 
         svgFile.AppendLine("</g>");
