@@ -87,8 +87,15 @@ public class StaticResourceRepository : IResourceRepository
 
         if (!string.IsNullOrEmpty(template.BodyColorGradient))
         {
-            result.Colors.BackgroundType = (QrColorType)template.GradientType
-                .GetValueOrDefault((byte)QrColorType.LinearGradient);
+            result.Colors.BackgroundType = template.GradientType switch
+            {
+                null => QrColorType.LinearGradient,
+                (byte)QrColorType.Solid => QrColorType.Solid,
+                (byte)QrColorType.LinearGradient => QrColorType.LinearGradient,
+                (byte)QrColorType.RadialGradient => QrColorType.RadialGradient,
+                _ => throw new InvalidDataException(
+                    $"Template {template.Code} has unsupported GradientType {template.GradientType}. Supported values are 0 (Solid), 1 (LinearGradient), and 2 (RadialGradient).")
+            };
 
             result.Colors.Gradient = template.BodyColorGradient.FromHtml();
             result.Eyes.HasGradient = template.GradientOnEyes.GetValueOrDefault() == 1;

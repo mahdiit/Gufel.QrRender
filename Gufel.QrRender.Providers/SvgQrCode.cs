@@ -8,8 +8,7 @@ using Gufel.QrRender.Providers.License;
 
 namespace Gufel.QrRender.Providers;
 
-public sealed class SvgQrCode(IResourceRepository storage)
-    : AbstractQRCode, IDisposable
+public sealed class SvgQrCode : AbstractQRCode, IDisposable
 {
     private const string GraphicRotateColor = "<g transform=\"{0}\" style=\"fill: {1};\"{3}>{2}</g>";
     private const string LogoHolder = "<g id=\"Logo-{5}\" transform=\"translate({0},{1})\"><image xmlns:xlink=\"http://www.w3.org/1999/xlink\" preserveAspectRatio=\"xMidYMid meet\" width=\"{2}\" height=\"{3}\" xlink:href=\"{4}\" /></g>";
@@ -17,6 +16,14 @@ public sealed class SvgQrCode(IResourceRepository storage)
     private const string RadialGradientSvg = "<defs><radialGradient id=\"grad-{2}\"><stop offset=\"5%\" stop-color=\"{0}\"{3} /><stop offset=\"95%\" stop-color=\"{1}\"{4} /></radialGradient>";
     private const string GradientMaskPixel = "<rect x=\"0\" y=\"0\" width=\"{0}\" height=\"{1}\" fill=\"url(#grad-{2})\" mask=\"url(#gmask-{2})\" />";
     private const double LogoBoxRatio = 0.20;
+
+    private readonly IResourceRepository _storage;
+
+    public SvgQrCode(IResourceRepository storage)
+    {
+        ArgumentNullException.ThrowIfNull(storage);
+        _storage = storage;
+    }
 
     private static string PositionGraphic(double x, double y, double scale, string graphic)
     {
@@ -41,7 +48,7 @@ public sealed class SvgQrCode(IResourceRepository storage)
 
     public (string SvgContent, int BoxSize) GetGraphic(int templateId)
     {
-        var option = storage.GetTemplate(templateId);
+        var option = _storage.GetTemplate(templateId);
         return GetGraphic(option);
     }
 
@@ -54,13 +61,20 @@ public sealed class SvgQrCode(IResourceRepository storage)
         LicenseManager.Validate();
 
         var renderId = Guid.NewGuid().ToString("N");
+        var gradientFormat = option.Colors.BackgroundType switch
+        {
+            QrColorType.Solid => null,
+            QrColorType.LinearGradient => LinearGradientSvg,
+            QrColorType.RadialGradient => RadialGradientSvg,
+            _ => throw new ArgumentOutOfRangeException(nameof(option), option.Colors.BackgroundType,
+                $"Unsupported BackgroundType '{option.Colors.BackgroundType}'. Supported values are Solid, LinearGradient, and RadialGradient.")
+        };
         string? gradientMask = null;
-        if (option.Colors.BackgroundType != QrColorType.Solid)
+        if (gradientFormat != null)
         {
             var color = option.Colors.Gradient
                 ?? throw new ArgumentException("Colors.Gradient is required for linear and radial gradients.", nameof(option));
-            var format = option.Colors.BackgroundType == QrColorType.LinearGradient ? LinearGradientSvg : RadialGradientSvg;
-            gradientMask = string.Format(CultureInfo.InvariantCulture, format,
+            gradientMask = string.Format(CultureInfo.InvariantCulture, gradientFormat,
                 option.Colors.Body.ToHtmlRgb(), color.ToHtmlRgb(), renderId,
                 OpacityAttribute(option.Colors.Body, "stop-opacity"),
                 OpacityAttribute(color, "stop-opacity"))
@@ -161,7 +175,7 @@ public sealed class SvgQrCode(IResourceRepository storage)
                         QrCodeData.ModuleMatrix[yi + 1][xi] ? 1 : 0,
                         QrCodeData.ModuleMatrix[yi][xi + 1] ? 1 : 0);
 
-                    var graphicItem = storage.GetGraphic(option.Body + "-" + graphicId, QrGraphicType.Body);
+                    var graphicItem = _storage.GetGraphic(option.Body + "-" + graphicId, QrGraphicType.Body);
                     var scaleSize = pixelsPerModule / graphicItem.GraphicSize;
 
                     var pixel = string.Format(CultureInfo.InvariantCulture, GraphicRotateColor, "", pixelColor.ToHtmlRgb(), graphicItem.GraphicData, OpacityAttribute(pixelColor, "fill-opacity"));
@@ -178,20 +192,20 @@ public sealed class SvgQrCode(IResourceRepository storage)
         svgFile.AppendLine($"<g id=\"EyeFrames-{renderId}\">");
         var eyeFrameSize = 7 * pixelsPerModule;
 
-        var graphicItem = storage.GetGraphic(option.Eyes.UpperLeft.Frame.ToString(), QrGraphicType.Frame);
+        var graphicItem = _storage.GetGraphic(option.Eyes.UpperLeft.Frame.ToString(), QrGraphicType.Frame);
 
         var eyeFrameColor = option.Colors.BackgroundType != QrColorType.Solid && option.Eyes.HasGradient ? Color.White : option.Eyes.UpperLeft.FrameColor;
         var frame = string.Format(CultureInfo.InvariantCulture, GraphicRotateColor, graphicItem.TopLeft, eyeFrameColor.ToHtmlRgb(), graphicItem.GraphicData, OpacityAttribute(eyeFrameColor, "fill-opacity"));
         svgFile.AppendLine(PositionGraphic(0, 0, eyeFrameSize / graphicItem.GraphicSize, frame));
 
         //top right
-        graphicItem = storage.GetGraphic(option.Eyes.UpperRight.Frame.ToString(), QrGraphicType.Frame);
+        graphicItem = _storage.GetGraphic(option.Eyes.UpperRight.Frame.ToString(), QrGraphicType.Frame);
         eyeFrameColor = option.Colors.BackgroundType != QrColorType.Solid && option.Eyes.HasGradient ? Color.White : option.Eyes.UpperRight.FrameColor;
         frame = string.Format(CultureInfo.InvariantCulture, GraphicRotateColor, graphicItem.TopRight, eyeFrameColor.ToHtmlRgb(), graphicItem.GraphicData, OpacityAttribute(eyeFrameColor, "fill-opacity"));
         svgFile.AppendLine(PositionGraphic(boxSize - eyeFrameSize, 0, eyeFrameSize / graphicItem.GraphicSize, frame));
 
         //bottom left
-        graphicItem = storage.GetGraphic(option.Eyes.LowerLeft.Frame.ToString(), QrGraphicType.Frame);
+        graphicItem = _storage.GetGraphic(option.Eyes.LowerLeft.Frame.ToString(), QrGraphicType.Frame);
         eyeFrameColor = option.Colors.BackgroundType != QrColorType.Solid && option.Eyes.HasGradient ? Color.White : option.Eyes.LowerLeft.FrameColor;
         frame = string.Format(CultureInfo.InvariantCulture, GraphicRotateColor, graphicItem.BottomLeft, eyeFrameColor.ToHtmlRgb(), graphicItem.GraphicData, OpacityAttribute(eyeFrameColor, "fill-opacity"));
         svgFile.AppendLine(PositionGraphic(0, boxSize - eyeFrameSize, eyeFrameSize / graphicItem.GraphicSize, frame));
@@ -206,18 +220,18 @@ public sealed class SvgQrCode(IResourceRepository storage)
         var near = 2 * pixelsPerModule;
         var far = (boxCount - 5) * pixelsPerModule;
 
-        var graphicItem = storage.GetGraphic(option.Eyes.UpperLeft.Ball.ToString(), QrGraphicType.Ball);
+        var graphicItem = _storage.GetGraphic(option.Eyes.UpperLeft.Ball.ToString(), QrGraphicType.Ball);
 
         var eyeFrameColor = option.Colors.BackgroundType != QrColorType.Solid && option.Eyes.HasGradient ? Color.White : option.Eyes.UpperLeft.BallColor;
         var frame = string.Format(CultureInfo.InvariantCulture, GraphicRotateColor, graphicItem.TopLeft, eyeFrameColor.ToHtmlRgb(), graphicItem.GraphicData, OpacityAttribute(eyeFrameColor, "fill-opacity"));
         svgFile.AppendLine(PositionGraphic(near, near, ballSize / graphicItem.GraphicSize, frame));
 
-        graphicItem = storage.GetGraphic(option.Eyes.UpperRight.Ball.ToString(), QrGraphicType.Ball);
+        graphicItem = _storage.GetGraphic(option.Eyes.UpperRight.Ball.ToString(), QrGraphicType.Ball);
         eyeFrameColor = option.Colors.BackgroundType != QrColorType.Solid && option.Eyes.HasGradient ? Color.White : option.Eyes.UpperRight.BallColor;
         frame = string.Format(CultureInfo.InvariantCulture, GraphicRotateColor, graphicItem.TopRight, eyeFrameColor.ToHtmlRgb(), graphicItem.GraphicData, OpacityAttribute(eyeFrameColor, "fill-opacity"));
         svgFile.AppendLine(PositionGraphic(far, near, ballSize / graphicItem.GraphicSize, frame));
 
-        graphicItem = storage.GetGraphic(option.Eyes.LowerLeft.Ball.ToString(), QrGraphicType.Ball);
+        graphicItem = _storage.GetGraphic(option.Eyes.LowerLeft.Ball.ToString(), QrGraphicType.Ball);
         eyeFrameColor = option.Colors.BackgroundType != QrColorType.Solid && option.Eyes.HasGradient ? Color.White : option.Eyes.LowerLeft.BallColor;
         frame = string.Format(CultureInfo.InvariantCulture, GraphicRotateColor, graphicItem.BottomLeft, eyeFrameColor.ToHtmlRgb(), graphicItem.GraphicData, OpacityAttribute(eyeFrameColor, "fill-opacity"));
         svgFile.AppendLine(PositionGraphic(near, far, ballSize / graphicItem.GraphicSize, frame));

@@ -250,6 +250,53 @@ public class StaticResourceRepositoryTests
         Assert.Equal(new QrRenderOption(2000).QuietZone, repository.GetTemplate(1).QuietZone);
     }
 
+    [Theory]
+    [InlineData("\"0\"", QrColorType.Solid)]
+    [InlineData("\"1\"", QrColorType.LinearGradient)]
+    [InlineData("\"2\"", QrColorType.RadialGradient)]
+    [InlineData("0", QrColorType.Solid)]
+    [InlineData("1", QrColorType.LinearGradient)]
+    [InlineData("2", QrColorType.RadialGradient)]
+    [InlineData("null", QrColorType.LinearGradient)]
+    public void TemplateGradientTypeMapsToSupportedBackgroundType(string rawGradientType, QrColorType expected)
+    {
+        var repository = CreateTemplateRepository(
+            $$"""{ "Code": 1, "BodyColorGradient": "#123456", "GradientType": {{rawGradientType}} }""");
+
+        var option = repository.GetTemplate(1);
+
+        Assert.Equal(expected, option.Colors.BackgroundType);
+        Assert.Equal(Color.FromArgb(255, 0x12, 0x34, 0x56), option.Colors.Gradient);
+    }
+
+    [Fact]
+    public void OmittedTemplateGradientTypeFallsBackToLinearGradient()
+    {
+        var repository = CreateTemplateRepository(
+            """{ "Code": 1, "BodyColorGradient": "#123456" }""");
+
+        var option = repository.GetTemplate(1);
+
+        Assert.Equal(QrColorType.LinearGradient, option.Colors.BackgroundType);
+        Assert.Equal(Color.FromArgb(255, 0x12, 0x34, 0x56), option.Colors.Gradient);
+    }
+
+    [Theory]
+    [InlineData("\"3\"", "3")]
+    [InlineData("3", "3")]
+    [InlineData("\"255\"", "255")]
+    [InlineData("255", "255")]
+    public void UnknownTemplateGradientTypeIsRejected(string rawGradientType, string expectedValue)
+    {
+        var repository = CreateTemplateRepository(
+            $$"""{ "Code": 1, "BodyColorGradient": "#123456", "GradientType": {{rawGradientType}} }""");
+
+        var error = Assert.Throws<InvalidDataException>(() => repository.GetTemplate(1));
+
+        Assert.Contains("GradientType", error.Message);
+        Assert.Contains(expectedValue, error.Message);
+    }
+
     private static StaticResourceRepository CreateTemplateRepository(params string[] templatesJson)
     {
         var templates = JsonSerializer.Deserialize<IReadOnlyList<TemplateDataItem>>(
