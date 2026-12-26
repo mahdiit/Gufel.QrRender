@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.21
+
+### Fixed
+
+- [#23](https://github.com/mahdiit/Gufel.QrRender/issues/23) — Model string properties now match their nullable contracts: required string fields default to `string.Empty` and optional template/graphic fields are nullable, eliminating the CS8618 warnings on `QrLogo`, `TemplateDataItem` and `GraphicDataItem`.
+- [#24](https://github.com/mahdiit/Gufel.QrRender/issues/24) — `SvgQrCode` rejects a null resource repository in its constructor with `ArgumentNullException` instead of failing with `NullReferenceException` during rendering.
+- [#25](https://github.com/mahdiit/Gufel.QrRender/issues/25) — Template `GradientType` values are validated before rendering: `0`, `1` and `2` map explicitly, omitted values keep the linear-gradient fallback, and unknown values throw `InvalidDataException` instead of silently rendering as radial gradients. Unsupported `BackgroundType` values are also rejected during rendering.
+
 ## 2.0.18
 
 ### Fixed
