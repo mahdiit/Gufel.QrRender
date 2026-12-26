@@ -33,8 +33,6 @@ namespace Gufel.QrRender.SampleWebApi
 
             app.MapOpenApi();
 
-            app.UseStaticFiles();
-
             app.UseSwagger();
 
             app.UseSwaggerUI();

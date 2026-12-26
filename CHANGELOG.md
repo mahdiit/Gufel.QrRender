@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.0.0
+
+### Breaking changes
+
+- Both NuGet packages now require .NET 10. Upgrade projects that consume `Gufel.QrRender` or `Gufel.QrRender.Models` to `net10.0` before updating.
+- Raster logos use Magick.NET and accept PNG, JPEG, GIF, BMP, WebP and TIFF. Other raster formats are rejected. The SVG logo loader is unchanged.
+
+### Security
+
+- [#14](https://github.com/mahdiit/Gufel.QrRender/issues/14) — Updated Magick.NET to 15.1.2 and removed ImageSharp to address NuGet advisories.
+- [#31](https://github.com/mahdiit/Gufel.QrRender/issues/31) — The .NET 10 sample API container runs the API and Inkscape as a non-root user.
+
+### Fixed
+
+- [#15](https://github.com/mahdiit/Gufel.QrRender/issues/15) and [#30](https://github.com/mahdiit/Gufel.QrRender/issues/30) — The API returns SVG from memory and removes each conversion's private temporary directory after reading the result or on failure. PNG and PDF downloads use `output.png` and `output.pdf`.
+- The sample API ships the Linux native assets for SkiaSharp. The two NuGet packages share the same version and are generated together during a solution build.
+
 ## 1.0.2
 
 ### Fixed

@@ -7,6 +7,7 @@ using Gufel.QrRender.Providers.Export.Skia;
 using Microsoft.AspNetCore.Mvc;
 using QRCoder;
 using System.ComponentModel.DataAnnotations;
+using System.Text;
 
 namespace Gufel.QrRender.SampleWebApi.Controllers
 {
@@ -35,7 +36,7 @@ namespace Gufel.QrRender.SampleWebApi.Controllers
             svgRenderer.SetQRCodeData(qrCodeData);
 
             var svgContent = svgRenderer.GetGraphic(templateId: templateId).SvgContent;
-            return await RenderAndReturnResult($"output-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}", svgContent, exportType, serviceType);
+            return await RenderAndReturnResult(svgContent, exportType, serviceType);
         }
 
         [HttpPost(Name = "GetByOption")]
@@ -47,7 +48,7 @@ namespace Gufel.QrRender.SampleWebApi.Controllers
             svgRenderer.SetQRCodeData(qrCodeData);
 
             var svgContent = svgRenderer.GetGraphic(option: renderOption).SvgContent;
-            return await RenderAndReturnResult($"output-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}", svgContent, request.ExportType, request.ServiceType);
+            return await RenderAndReturnResult(svgContent, request.ExportType, request.ServiceType);
         }
 
         private static QrRenderOption Cast(QrRenderOptionViewModel requestOption)
@@ -85,25 +86,35 @@ namespace Gufel.QrRender.SampleWebApi.Controllers
             };
         }
 
-        private async Task<IActionResult> RenderAndReturnResult(string svgFileName, string svgContent, UiExportType exportType, UiServiceType serviceType)
+        private async Task<IActionResult> RenderAndReturnResult(string svgContent, UiExportType exportType, UiServiceType serviceType)
         {
-            var dir = new DirectoryInfo("wwwroot/_temp");
-            var svgPath = Path.Combine(dir.FullName, $"{svgFileName}.svg");
-
-            await System.IO.File.WriteAllTextAsync(svgPath, svgContent, HttpContext.RequestAborted);
-
             if (exportType == UiExportType.Svg)
+                return File(Encoding.UTF8.GetBytes(svgContent), "image/svg+xml", "output.svg");
+
+            if (serviceType == UiServiceType.Inkscape && configuration["INKSCAPE_PATH"] == null)
+                return NotFound(new { Error = "INKSCAPE_PATH variable not found" });
+
+            var dir = Directory.CreateTempSubdirectory("qrrender-");
+            try
             {
-                return File(System.IO.File.Open(svgPath, FileMode.Open), "image/svg+xml", "output.svg");
+                var svgPath = Path.Combine(dir.FullName, "output.svg");
+                var png = exportType == UiExportType.Png;
+                var exportFile = Path.ChangeExtension(svgPath, png ? ".png" : ".pdf");
+                await System.IO.File.WriteAllTextAsync(svgPath, svgContent, HttpContext.RequestAborted);
+                await ConvertSvg(svgPath, exportFile, exportType, serviceType);
+                var bytes = await System.IO.File.ReadAllBytesAsync(exportFile, HttpContext.RequestAborted);
+                return File(bytes, png ? "image/png" : "application/pdf", Path.GetFileName(exportFile));
             }
+            finally
+            {
+                dir.Delete(recursive: true);
+            }
+        }
 
-            var fileName = exportType == UiExportType.Png ? $"{svgFileName}.png" : $"{svgFileName}.pdf";
-            var exportFile = Path.Combine(dir.FullName, fileName);
-
+        private async Task ConvertSvg(string svgPath, string exportFile, UiExportType exportType, UiServiceType serviceType)
+        {
             switch (serviceType)
             {
-                case UiServiceType.Inkscape when configuration["INKSCAPE_PATH"] == null:
-                    return NotFound(new { Error = "INKSCAPE_PATH variable not found" });
                 case UiServiceType.Inkscape:
                     {
                         var inkscape = new InkscapeExportBuilder(configuration["INKSCAPE_PATH"]!);
@@ -127,9 +138,6 @@ namespace Gufel.QrRender.SampleWebApi.Controllers
                 default:
                     throw new ArgumentOutOfRangeException(nameof(serviceType), serviceType, null);
             }
-
-            var contentType = exportType == UiExportType.Png ? "image/png" : "application/pdf";
-            return File(System.IO.File.Open(exportFile, FileMode.Open), contentType, fileName);
         }
     }
 }
