@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.7
+
+### Fixed
+
+- [#9](https://github.com/mahdiit/Gufel.QrRender/issues/9) — Successfully parsed embedded logos are cached per loader, so repeated template renders no longer reload and re-parse the same SVG or re-encode the same raster logo. Custom logo repositories are still read on every call so content changes are respected, and each template lookup returns an independent render option.
+
 ## 2.0.6
 
 ### Fixed

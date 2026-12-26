@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Drawing;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Gufel.QrRender.Models;
@@ -124,6 +125,43 @@ public class StaticResourceRepositoryTests
         var error = Assert.Throws<Exception>(() => repository.GetGraphic("missing", QrGraphicType.Body));
 
         Assert.Equal("element not found GraphicID=missing", error.Message);
+    }
+
+    [Fact]
+    public void RepeatedTemplateLookupsLoadEmbeddedLogoOnceAndKeepOptionsIndependent()
+    {
+        var logos = new CountingLogoRepository(new StaticLogoRepository());
+        var repository = new StaticResourceRepository(new LogoLoader(logos));
+
+        var first = repository.GetTemplate(6);
+        var originalLogo = first.Logo;
+        Assert.NotNull(originalLogo);
+
+        first.Colors.Background = Color.Red;
+        first.Colors.Body = Color.Blue;
+        first.QuietZone = 999;
+        first.Eyes.SetFrame(99);
+        first.Logo = null;
+
+        var second = repository.GetTemplate(6);
+
+        Assert.Equal(1, logos.LoadCount);
+        Assert.Same(originalLogo, second.Logo);
+        Assert.NotEqual(Color.Red, second.Colors.Background);
+        Assert.NotEqual(Color.Blue, second.Colors.Body);
+        Assert.NotEqual(999, second.QuietZone);
+        Assert.NotEqual((byte)99, second.Eyes.UpperLeft.Frame);
+    }
+
+    private sealed class CountingLogoRepository(ILogoRepository inner) : ILogoRepository
+    {
+        public int LoadCount { get; private set; }
+
+        public (byte[] Content, bool IsSvg) Load(string name)
+        {
+            LoadCount++;
+            return inner.Load(name);
+        }
     }
 
     private sealed class CountingReadOnlyList<T>(IReadOnlyList<T> inner) : IReadOnlyList<T>

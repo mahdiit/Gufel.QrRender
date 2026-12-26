@@ -1,6 +1,7 @@
 ﻿using Gufel.QrRender.Models;
 using Gufel.QrRender.Models.Storage;
 using ImageMagick;
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text;
 using System.Xml;
@@ -9,6 +10,8 @@ namespace Gufel.QrRender.Providers.Storage;
 
 public sealed class LogoLoader(ILogoRepository logoRepository) : ILogoLoader
 {
+    private readonly ConcurrentDictionary<string, QrLogo> _embeddedLogoCache = new(StringComparer.Ordinal);
+
     private static QrLogo ImageLoad(byte[] imageData)
     {
         var format = MagickFormatInfo.Create(imageData)?.Format;
@@ -74,10 +77,18 @@ public sealed class LogoLoader(ILogoRepository logoRepository) : ILogoLoader
 
     public QrLogo? Load(string name)
     {
-        var data = logoRepository.Load(name);
+        if (_embeddedLogoCache.TryGetValue(name, out var cached))
+            return cached;
 
-        return data.IsSvg
+        var data = logoRepository.Load(name);
+        var logo = data.IsSvg
              ? SvgLoad(Encoding.UTF8.GetString(data.Content))
              : ImageLoad(data.Content);
+
+        if (StaticLogoRepository.TryGetEmbeddedContent(name, out var embedded)
+            && embedded.AsSpan().SequenceEqual(data.Content))
+            return _embeddedLogoCache.GetOrAdd(name, logo);
+
+        return logo;
     }
 }

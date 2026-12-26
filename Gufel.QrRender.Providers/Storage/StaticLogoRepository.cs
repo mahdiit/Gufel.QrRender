@@ -7,4 +7,16 @@ public class StaticLogoRepository : ILogoRepository
         var content = (byte[])Properties.Resources.ResourceManager.GetObject(name.Replace(".", ""))!;
         return (content, true);
     }
+
+    internal static bool TryGetEmbeddedContent(string name, out byte[] content)
+    {
+        if (Properties.Resources.ResourceManager.GetObject(name.Replace(".", "")) is byte[] bytes)
+        {
+            content = bytes;
+            return true;
+        }
+
+        content = [];
+        return false;
+    }
 }
