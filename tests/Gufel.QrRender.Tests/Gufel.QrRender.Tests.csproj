@@ -10,13 +10,13 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
     <PackageReference Include="ZXing.Net" Version="0.16.11" />
     <PackageReference Include="xunit.v3" Version="4.0.4" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="../../Gufel.QrRender.Providers/Gufel.QrRender.Providers.csproj" />
+    <ProjectReference Include="../../Gufel.QrRender.SampleWebApi/Gufel.QrRender.SampleWebApi.csproj" />
   </ItemGroup>
 
 </Project>
