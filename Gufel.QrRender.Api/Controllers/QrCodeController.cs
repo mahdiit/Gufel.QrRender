@@ -128,11 +128,10 @@ namespace Gufel.QrRender.Api.Controllers
 
         private static QrRenderOption Cast(QrRenderOptionViewModel requestOption)
         {
-            return new QrRenderOption
+            var option = new QrRenderOption
             {
                 Body = requestOption.Body,
                 BoxSize = requestOption.BoxSize,
-                QuietZone = requestOption.QuietZone.GetValueOrDefault(Convert.ToInt32(Math.Floor(requestOption.BoxSize * 0.07))),
                 Colors = new QrColors
                 {
                     Body = requestOption.Colors.Body.FromHtml(),
@@ -148,6 +147,13 @@ namespace Gufel.QrRender.Api.Controllers
                     UpperRight = Cast(requestOption.Eyes.UpperRight)
                 }
             };
+
+            if (requestOption.QuietZone is { } quietZone)
+                option.QuietZone = quietZone;
+            if (requestOption.QuietZoneModules is { } quietZoneModules)
+                option.QuietZoneModules = quietZoneModules;
+
+            return option;
         }
 
         private static QrEye Cast(QrEyeViewModel eye)

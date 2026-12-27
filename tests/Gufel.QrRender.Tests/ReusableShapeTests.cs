@@ -100,7 +100,7 @@ public class ReusableShapeTests
         var (inlineSvg, _) = Render(option, payload, reusable: false);
         var (reusableSvg, _) = Render(option, payload, reusable: true);
 
-        Assert.Equal(RasterizeWithSkia(inlineSvg, option.ViewWidth), RasterizeWithSkia(reusableSvg, option.ViewWidth));
+        Assert.Equal(RasterizeWithSkia(inlineSvg, BitmapSize(inlineSvg)), RasterizeWithSkia(reusableSvg, BitmapSize(reusableSvg)));
     }
 
     [Theory]
@@ -181,8 +181,8 @@ public class ReusableShapeTests
         Assert.Equal((128 / 255d).ToString(CultureInfo.InvariantCulture), (string?)pixelLayer.Attribute("fill-opacity"));
         Assert.All(pixelLayer.Elements(Svg + "use"), use => Assert.Null(use.Attribute("fill-opacity")));
         Assert.Equal(
-            RasterizeWithSkia(inlineSvg, option.ViewWidth),
-            RasterizeWithSkia(svg, option.ViewWidth));
+            RasterizeWithSkia(inlineSvg, BitmapSize(inlineSvg)),
+            RasterizeWithSkia(svg, BitmapSize(svg)));
     }
 
     private static QrRenderOption CreateOption(byte body, QrColorType backgroundType, bool includeEyes)
@@ -216,7 +216,7 @@ public class ReusableShapeTests
 
     private static string? DecodeSvg(string svg)
     {
-        var size = (int)XElement.Parse(svg).Attribute("width")!;
+        var size = BitmapSize(svg);
         using var svgImage = new SKSvg();
         using var bitmap = new SKBitmap(size, size, SKColorType.Bgra8888, SKAlphaType.Opaque);
         using var canvas = new SKCanvas(bitmap);
@@ -226,6 +226,9 @@ public class ReusableShapeTests
             RGBLuminanceSource.BitmapFormat.BGRA32);
         return result?.Text;
     }
+
+    private static int BitmapSize(string svg)
+        => (int)Math.Ceiling((double)XElement.Parse(svg).Attribute("width")!);
 
     private static List<string> GetIds(string svg)
         => XElement.Parse(svg).Descendants().Select(e => (string?)e.Attribute("id")).OfType<string>().ToList();

@@ -337,6 +337,8 @@ internal static class Program
 
             if (template.QuietZonePixel is >= 0)
                 result.QuietZone = template.QuietZonePixel.Value;
+            else if (template.QuietZoneModules is >= 0)
+                result.QuietZoneModules = template.QuietZoneModules.Value;
 
             if (string.IsNullOrEmpty(template.Logo))
                 return result;

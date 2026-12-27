@@ -31,7 +31,11 @@ namespace Gufel.QrRender.Api.Controllers
         [Range(128, 5000)]
         public int BoxSize { get; init; }
 
+        [Range(0, int.MaxValue)]
         public int? QuietZone { get; init; }
+
+        [Range(0, int.MaxValue)]
+        public int? QuietZoneModules { get; init; }
 
         [Required]
         public QrEyesViewModel Eyes { get; init; }

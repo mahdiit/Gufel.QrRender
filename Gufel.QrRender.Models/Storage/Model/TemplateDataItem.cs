@@ -8,6 +8,7 @@ public record TemplateDataItem
     public string? BallColor { get; init; }
     public string? BackgroundColor { get; init; }
     public int? QuietZonePixel { get; init; }
+    public int? QuietZoneModules { get; init; }
     public byte Frame { get; init; }
     public byte Ball { get; init; }
     public byte Body { get; init; }

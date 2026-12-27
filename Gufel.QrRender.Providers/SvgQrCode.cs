@@ -86,6 +86,8 @@ public sealed class SvgQrCode : AbstractQRCode, IDisposable
         var boxCount = QrCodeData.ModuleMatrix.Count - 8;
         var boxSize = option.BoxSize;
         var pixelsPerModule = boxSize / (double)boxCount;
+        var quietZone = option.ResolveQuietZone(boxCount);
+        var viewWidth = boxSize + quietZone * 2;
 
         // Plain square modules are already compact inline; <defs>/<use> adds reference overhead
         // there and slows SkiaSharp rasterization. Reuse definitions for styled body shapes only.
@@ -95,9 +97,9 @@ public sealed class SvgQrCode : AbstractQRCode, IDisposable
         if (useReusableShapes)
             reusablePixelLayer = CreateReusablePixel(option, boxCount, pixelsPerModule, renderId, out reusableDefinitions);
 
-        var svgSizeAttributes = string.Create(CultureInfo.InvariantCulture, $"width=\"{option.ViewWidth}\" height=\"{option.ViewWidth}\"");
+        var svgSizeAttributes = string.Create(CultureInfo.InvariantCulture, $"width=\"{viewWidth}\" height=\"{viewWidth}\"");
         var xlinkNamespace = useReusableShapes ? " xmlns:xlink=\"http://www.w3.org/1999/xlink\"" : string.Empty;
-        var svgFile = new StringBuilder(string.Create(CultureInfo.InvariantCulture, $"""<svg version="1.1" baseProfile="full" role="img" {svgSizeAttributes} viewBox="0 0 {option.ViewWidth} {option.ViewWidth}" xmlns="http://www.w3.org/2000/svg"{xlinkNamespace}>"""));
+        var svgFile = new StringBuilder(string.Create(CultureInfo.InvariantCulture, $"""<svg version="1.1" baseProfile="full" role="img" {svgSizeAttributes} viewBox="0 0 {viewWidth} {viewWidth}" xmlns="http://www.w3.org/2000/svg"{xlinkNamespace}>"""));
         svgFile.AppendLine("<title>QR code</title>");
 
         svgFile.AppendLine(string.Create(CultureInfo.InvariantCulture, $"""<rect x="0" y="0" {svgSizeAttributes} fill="{option.Colors.Background.ToHtmlRgb()}"{OpacityAttribute(option.Colors.Background, "fill-opacity")} />"""));
@@ -107,7 +109,7 @@ public sealed class SvgQrCode : AbstractQRCode, IDisposable
             svgFile.Append(reusableDefinitions);
             svgFile.AppendLine("</defs>");
         }
-        svgFile.AppendLine(string.Create(CultureInfo.InvariantCulture, $"<g transform=\"translate({option.QuietZone},{option.QuietZone})\" id=\"MainGraphicLayer-{renderId}\">"));
+        svgFile.AppendLine(string.Create(CultureInfo.InvariantCulture, $"<g transform=\"translate({quietZone},{quietZone})\" id=\"MainGraphicLayer-{renderId}\">"));
 
         if (gradientMask != null && option.Eyes.HasGradient)
             svgFile.AppendLine(gradientMask);

@@ -136,6 +136,35 @@ public class QrCodeControllerTests
         Assert.Contains(expectedId, problem.Errors[errorKey][0]);
     }
 
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData(null, 6)]
+    [InlineData(0, 9)]
+    [InlineData(40, 9)]
+    public async Task OptionQuietZoneResolutionIsUsedForRenderedSvg(
+        int? quietZone, int? quietZoneModules)
+    {
+        LicenseManager.SetLicense(LicenseType.OpenSource);
+        var controller = CreateController(CreateRepository());
+        using var data = QRCodeGenerator.GenerateQrCode("sample", QRCodeGenerator.ECCLevel.M);
+        var moduleCount = data.ModuleMatrix.Count - 8;
+        var boxSize = 512;
+        var expectedMarginPixels = quietZone.HasValue
+            ? quietZone.Value
+            : (quietZoneModules ?? 4) * (boxSize / (double)moduleCount);
+
+        var result = await controller.GetByOption(
+            CreateRequest(quietZone: quietZone, quietZoneModules: quietZoneModules));
+
+        var file = Assert.IsType<FileContentResult>(result);
+        var root = System.Xml.Linq.XElement.Parse(System.Text.Encoding.UTF8.GetString(file.FileContents));
+        var width = (double)root.Attribute("width")!;
+        var height = (double)root.Attribute("height")!;
+
+        Assert.Equal(boxSize + expectedMarginPixels * 2, width, 10);
+        Assert.Equal(width, height, 10);
+    }
+
     private static StaticResourceRepository CreateRepository()
     {
         return new StaticResourceRepository(new LogoLoader(new StaticLogoRepository()));
@@ -149,7 +178,8 @@ public class QrCodeControllerTests
         };
     }
 
-    private static QrRenderByOption CreateRequest(byte body = 0, byte frame = 0, byte ball = 0)
+    private static QrRenderByOption CreateRequest(
+        byte body = 0, byte frame = 0, byte ball = 0, int? quietZone = null, int? quietZoneModules = null)
     {
         QrEyeViewModel Eye() => new()
         {
@@ -169,6 +199,8 @@ public class QrCodeControllerTests
             {
                 Body = body,
                 BoxSize = 512,
+                QuietZone = quietZone,
+                QuietZoneModules = quietZoneModules,
                 Eyes = new QrEyesViewModel
                 {
                     UpperLeft = Eye(),
