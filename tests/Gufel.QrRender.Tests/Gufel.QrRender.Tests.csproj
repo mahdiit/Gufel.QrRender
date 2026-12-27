@@ -17,8 +17,15 @@
 
   <ItemGroup>
     <ProjectReference Include="../../Gufel.QrRender.Providers/Gufel.QrRender.Providers.csproj" />
+    <ProjectReference Include="../../Gufel.QrRender.SkiaSharp/Gufel.QrRender.SkiaSharp.csproj" />
+    <ProjectReference Include="../../Gufel.QrRender.MagickNet/Gufel.QrRender.MagickNet.csproj" />
+    <ProjectReference Include="../../Gufel.QrRender.Inkscape/Gufel.QrRender.Inkscape.csproj" />
     <ProjectReference Include="../../Gufel.QrRender.Api/Gufel.QrRender.Api.csproj" />
     <ProjectReference Include="../Gufel.QrRender.ArgumentRecorder/Gufel.QrRender.ArgumentRecorder.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../../samples/Gufel.QrRender.Sample.SvgOnly/Gufel.QrRender.Sample.SvgOnly.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../../samples/Gufel.QrRender.Sample.SkiaSharp/Gufel.QrRender.Sample.SkiaSharp.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../../samples/Gufel.QrRender.Sample.MagickNet/Gufel.QrRender.Sample.MagickNet.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../../samples/Gufel.QrRender.Sample.Inkscape/Gufel.QrRender.Sample.Inkscape.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
 </Project>

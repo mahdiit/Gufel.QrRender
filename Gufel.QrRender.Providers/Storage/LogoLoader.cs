@@ -1,6 +1,5 @@
 ﻿using Gufel.QrRender.Models;
 using Gufel.QrRender.Models.Storage;
-using ImageMagick;
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text;
@@ -8,11 +7,9 @@ using System.Xml;
 
 namespace Gufel.QrRender.Providers.Storage;
 
-public sealed class LogoLoader(ILogoRepository logoRepository) : ILogoLoader
+public sealed class LogoLoader(ILogoRepository logoRepository, IRasterLogoLoader? rasterLogoLoader = null) : ILogoLoader
 {
     private const int MaxSvgLogoCharacters = 1_000_000;
-    private const int MaxRasterLogoDimension = 512;
-    private const int MaxRasterInputDimension = 8192;
     private static readonly char[] SvgViewBoxSeparators = [',', ' ', '\t', '\r', '\n', '\f'];
     private readonly ConcurrentDictionary<string, QrLogo> _embeddedLogoCache = new(StringComparer.Ordinal);
 
@@ -32,42 +29,15 @@ public sealed class LogoLoader(ILogoRepository logoRepository) : ILogoLoader
             && float.TryParse(values[3], NumberStyles.Float, CultureInfo.InvariantCulture, out height);
     }
 
-    private static QrLogo ImageLoad(byte[] imageData)
+    private QrLogo LoadRaster(string name, byte[] imageData)
     {
-        var format = MagickFormatInfo.Create(imageData)?.Format;
-        var mimeType = format switch
-        {
-            MagickFormat.Jpeg => "image/jpeg",
-            MagickFormat.Png => "image/png",
-            MagickFormat.Gif => "image/gif",
-            MagickFormat.Bmp or MagickFormat.Bmp2 or MagickFormat.Bmp3 => "image/bmp",
-            MagickFormat.WebP => "image/webp",
-            MagickFormat.Tiff => "image/tiff",
-            _ => throw new InvalidDataException("Unsupported raster logo format.")
-        };
+        if (rasterLogoLoader == null)
+            throw new NotSupportedException(
+                $"Logo '{name}' is a raster image, but no raster logo loader is configured. " +
+                "Install the Gufel.QrRender.MagickNet package and pass a MagickRasterLogoLoader to LogoLoader " +
+                "or register it as IRasterLogoLoader, or use an SVG logo instead.");
 
-        var info = new MagickImageInfo(imageData);
-        if (info.Width == 0 || info.Height == 0)
-            throw new InvalidDataException("Raster logo dimensions must be positive.");
-
-        if (info.Width > MaxRasterInputDimension || info.Height > MaxRasterInputDimension)
-            throw new InvalidDataException(
-                $"Raster logo dimensions {info.Width}x{info.Height} exceed the supported maximum of " +
-                $"{MaxRasterInputDimension}x{MaxRasterInputDimension} pixels.");
-
-        using var images = new MagickImageCollection(imageData);
-        if (Math.Max(info.Width, info.Height) > MaxRasterLogoDimension)
-        {
-            foreach (var frame in images)
-                frame.Resize(MaxRasterLogoDimension, MaxRasterLogoDimension);
-        }
-
-        return new QrLogo
-        {
-            Data = $"data:{mimeType};base64,{Convert.ToBase64String(images.ToByteArray(format.Value))}",
-            IsSvg = false,
-            LogoSize = new System.Drawing.SizeF(images[0].Width, images[0].Height)
-        };
+        return rasterLogoLoader.Load(imageData);
     }
 
     private static QrLogo SvgLoad(string svgContent)
@@ -139,7 +109,7 @@ public sealed class LogoLoader(ILogoRepository logoRepository) : ILogoLoader
         var data = logoRepository.Load(name);
         var logo = data.IsSvg
              ? SvgLoad(Encoding.UTF8.GetString(data.Content))
-             : ImageLoad(data.Content);
+             : LoadRaster(name, data.Content);
 
         if (StaticLogoRepository.TryGetEmbeddedContent(name, out var embedded)
             && embedded.AsSpan().SequenceEqual(data.Content))

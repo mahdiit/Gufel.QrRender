@@ -82,6 +82,9 @@ jobs:
         run: |
           dotnet pack Gufel.QrRender.Models/Gufel.QrRender.Models.csproj -c Release --no-restore -o artifacts -p:GeneratePackageOnBuild=false
           dotnet pack Gufel.QrRender.Providers/Gufel.QrRender.Providers.csproj -c Release --no-restore -o artifacts -p:GeneratePackageOnBuild=false
+          dotnet pack Gufel.QrRender.SkiaSharp/Gufel.QrRender.SkiaSharp.csproj -c Release --no-restore -o artifacts -p:GeneratePackageOnBuild=false
+          dotnet pack Gufel.QrRender.MagickNet/Gufel.QrRender.MagickNet.csproj -c Release --no-restore -o artifacts -p:GeneratePackageOnBuild=false
+          dotnet pack Gufel.QrRender.Inkscape/Gufel.QrRender.Inkscape.csproj -c Release --no-restore -o artifacts -p:GeneratePackageOnBuild=false
 
       - name: Publish to GitHub Packages
         env:

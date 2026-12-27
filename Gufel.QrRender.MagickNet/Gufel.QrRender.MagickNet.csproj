@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<TargetFramework>net10.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+
+		<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
+
+		<PackageId>Gufel.QrRender.MagickNet</PackageId>
+		<Title>Gufel.QrRender Magick.NET Exporter and Raster Logo Loader</Title>
+		<Description>Optional Magick.NET SVG to PNG and PDF exporter and raster logo loader for Gufel.QrRender.</Description>
+		<PackageTags>qrcoder,qr-code,svg,png,pdf,magick,imagemagick,logo,qrcode</PackageTags>
+		<PackageProjectUrl>https://github.com/mahdiit/Gufel.QrRender</PackageProjectUrl>
+		<Copyright>Mehdi Yousefi</Copyright>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Magick.NET-Q8-AnyCPU" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Gufel.QrRender.Providers\Gufel.QrRender.Providers.csproj" />
+	</ItemGroup>
+
+</Project>

@@ -1,7 +1,9 @@
 using System.Text;
 using System.Xml.Linq;
+using Gufel.QrRender.Models.Storage;
 using Gufel.QrRender.Providers.Storage;
 using ImageMagick;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Gufel.QrRender.Tests;
@@ -18,7 +20,7 @@ public class LogoLoaderTests
     public void RasterLogoKeepsFormatAndDimensions(MagickFormat format, string mimeType)
     {
         using var image = new MagickImage(MagickColors.Red, 24, 12);
-        var loader = new LogoLoader(new RasterRepository(image.ToByteArray(format)));
+        var loader = new LogoLoader(new RasterRepository(image.ToByteArray(format)), new MagickRasterLogoLoader());
 
         var logo = loader.Load("logo");
 
@@ -41,7 +43,7 @@ public class LogoLoaderTests
         int width, int height, int expectedWidth, int expectedHeight)
     {
         using var image = new MagickImage(MagickColors.Red, (uint)width, (uint)height);
-        var loader = new LogoLoader(new RasterRepository(image.ToByteArray(MagickFormat.Png)));
+        var loader = new LogoLoader(new RasterRepository(image.ToByteArray(MagickFormat.Png)), new MagickRasterLogoLoader());
 
         var logo = loader.Load("logo");
 
@@ -64,7 +66,7 @@ public class LogoLoaderTests
     public void RasterLogoExceedingInputDimensionLimitIsRejectedBeforeDecoding(int width, int height)
     {
         using var image = new MagickImage(MagickColors.Red, (uint)width, (uint)height);
-        var loader = new LogoLoader(new RasterRepository(image.ToByteArray(MagickFormat.Png)));
+        var loader = new LogoLoader(new RasterRepository(image.ToByteArray(MagickFormat.Png)), new MagickRasterLogoLoader());
 
         var error = Assert.Throws<InvalidDataException>(() => loader.Load("logo"));
 
@@ -79,7 +81,7 @@ public class LogoLoaderTests
         using var image = new MagickImage(MagickColors.Gray, 1024, 1024);
         image.AddNoise(NoiseType.Random);
         var sourceBytes = image.ToByteArray(MagickFormat.Png);
-        var loader = new LogoLoader(new RasterRepository(sourceBytes));
+        var loader = new LogoLoader(new RasterRepository(sourceBytes), new MagickRasterLogoLoader());
 
         var logo = loader.Load("logo");
 
@@ -94,8 +96,38 @@ public class LogoLoaderTests
     [Fact]
     public void RejectsSvgPassedAsRaster()
     {
-        var loader = new LogoLoader(new RasterRepository("<svg xmlns='http://www.w3.org/2000/svg'/>"u8.ToArray()));
+        var loader = new LogoLoader(new RasterRepository("<svg xmlns='http://www.w3.org/2000/svg'/>"u8.ToArray()), new MagickRasterLogoLoader());
         Assert.Throws<InvalidDataException>(() => loader.Load("logo"));
+    }
+
+    [Fact]
+    public void RasterLogoWithoutRasterLoaderFailsWithMigrationGuidance()
+    {
+        var loader = new LogoLoader(new RasterRepository([1, 2, 3]));
+
+        var error = Assert.Throws<NotSupportedException>(() => loader.Load("logo.png"));
+
+        Assert.Contains("logo.png", error.Message);
+        Assert.Contains("Gufel.QrRender.MagickNet", error.Message);
+        Assert.Contains("MagickRasterLogoLoader", error.Message);
+        Assert.Contains("IRasterLogoLoader", error.Message);
+    }
+
+    [Fact]
+    public void ServiceProviderInjectsOptionalRasterLogoLoader()
+    {
+        using var image = new MagickImage(MagickColors.Red, 8, 8);
+        var services = new ServiceCollection();
+        services.AddSingleton<ILogoRepository>(new RasterRepository(image.ToByteArray(MagickFormat.Png)));
+        services.AddSingleton<IRasterLogoLoader, MagickRasterLogoLoader>();
+        services.AddSingleton<ILogoLoader, LogoLoader>();
+        using var provider = services.BuildServiceProvider();
+
+        var logo = provider.GetRequiredService<ILogoLoader>().Load("logo.png");
+
+        Assert.NotNull(logo);
+        Assert.False(logo.IsSvg);
+        Assert.Equal(new System.Drawing.SizeF(8, 8), logo.LogoSize);
     }
 
     [Fact]

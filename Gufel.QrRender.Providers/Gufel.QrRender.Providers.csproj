@@ -9,11 +9,11 @@
 
 		<PackageId>Gufel.QrRender</PackageId>
 		<Title>Gufel Advanced QrCode Svg Render</Title>
-		<Description>This project provides a flexible and extensible for building and exporting vectorized qrcode (svg, pdf) and png that support template and customization</Description>
+		<Description>This project provides a flexible and extensible for building vectorized qrcode (svg) with templates and customization. Install optional Gufel.QrRender.SkiaSharp, Gufel.QrRender.MagickNet, or Gufel.QrRender.Inkscape packages for PNG and PDF export.</Description>
 		<PackageTags>qrcoder,qr-code,svg,vector,barcode,qrcode</PackageTags>
 		<PackageIcon>qrcode.jpg</PackageIcon>
 		<PackageProjectUrl>https://github.com/mahdiit/Gufel.QrRender</PackageProjectUrl>
-		<PackageReleaseNotes>Requires .NET 10. Updates Magick.NET and replaces ImageSharp for raster logo loading (#14).</PackageReleaseNotes>
+		<PackageReleaseNotes>Requires .NET 10. SVG rendering is now separated from optional SkiaSharp, Magick.NET, and Inkscape converter packages (#39).</PackageReleaseNotes>
 		<Copyright>Mehdi Yousefi</Copyright>
 	</PropertyGroup>
 
@@ -25,12 +25,8 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="CliWrap" />
 		<PackageReference Include="Gufel.EcdKey" />
-		<PackageReference Include="Magick.NET-Q8-AnyCPU" />
 		<PackageReference Include="QRCoder" />
-		<PackageReference Include="SkiaSharp" />
-		<PackageReference Include="Svg.Skia" />
 	</ItemGroup>
 
 	<ItemGroup>

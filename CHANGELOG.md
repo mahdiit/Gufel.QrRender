@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.0
+
+### Changed
+
+- [#39](https://github.com/mahdiit/Gufel.QrRender/issues/39) — The core `Gufel.QrRender` package now contains only SVG rendering and its resources (`Gufel.QrRender.Models`, `Gufel.EcdKey`, and `QRCoder` dependencies). SkiaSharp, Magick.NET, and Inkscape conversion moved to optional `Gufel.QrRender.SkiaSharp`, `Gufel.QrRender.MagickNet`, and `Gufel.QrRender.Inkscape` packages with unchanged export namespaces. Raster logo loading now requires `Gufel.QrRender.MagickNet` and `MagickRasterLogoLoader` (registered as `IRasterLogoLoader`); the core `LogoLoader` throws a migration error for raster logos without it while SVG logos continue to work. Isolated samples for the SVG-only core and each converter, package dependency tests, and before/after restored-dependency and package-size measurements are recorded in [docs/package-split.md](docs/package-split.md).
+
 ## 2.0.32
 
 ### Changed
