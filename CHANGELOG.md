@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.31
+
+### Changed
+
+- [#37](https://github.com/mahdiit/Gufel.QrRender/issues/37) — Quiet zones can now be expressed in modules via `QrRenderOption.QuietZoneModules` (default `4`) and are resolved against the final module size, so the same module margin surrounds short and dense payloads at every `BoxSize`; the viewport, background and layer placement all use that resolved margin. Explicit pixel `QuietZone` values, including `0`, still take precedence over the automatic module margin, and templates accept `QuietZoneModules`; callers that need the previous 7% pixel margin can set `QuietZone` explicitly.
+
 ## 2.0.30
 
 ### Changed
