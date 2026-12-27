@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.32
+
+### Changed
+
+- [#38](https://github.com/mahdiit/Gufel.QrRender/issues/38) — `SkiaSharpExport` now provides stream-based `SvgToPng(Stream, Stream)` and `SvgToPdf(Stream, Stream)` overloads, and the sample API defaults `serviceType` to SkiaSharp for PNG/PDF conversions, rendering them in memory without temporary files while SVG still returns directly. `MagicNet` and `Inkscape` remain selectable alternatives. Latency, allocations, dimensions, gradients, logos, decode results, and PDF quality across all three backends are recorded in [docs/in-memory-export.md](docs/in-memory-export.md).
+
 ## 2.0.31
 
 ### Changed
