@@ -25,6 +25,8 @@ public sealed class SvgQrCode : AbstractQRCode, IDisposable
         _storage = storage;
     }
 
+    internal bool UseReusableShapeDefinitions { get; init; } = true;
+
     private static string PositionGraphic(double x, double y, double scale, string graphic)
     {
         return string.Create(CultureInfo.InvariantCulture, $"""<g transform="translate({x},{y}) scale({scale}, {scale})">{graphic}</g>""");
@@ -85,11 +87,26 @@ public sealed class SvgQrCode : AbstractQRCode, IDisposable
         var boxSize = option.BoxSize;
         var pixelsPerModule = boxSize / (double)boxCount;
 
+        // Plain square modules are already compact inline; <defs>/<use> adds reference overhead
+        // there and slows SkiaSharp rasterization. Reuse definitions for styled body shapes only.
+        var useReusableShapes = UseReusableShapeDefinitions && option.Body != 0;
+        string? reusableDefinitions = null;
+        string? reusablePixelLayer = null;
+        if (useReusableShapes)
+            reusablePixelLayer = CreateReusablePixel(option, boxCount, pixelsPerModule, renderId, out reusableDefinitions);
+
         var svgSizeAttributes = string.Create(CultureInfo.InvariantCulture, $"width=\"{option.ViewWidth}\" height=\"{option.ViewWidth}\"");
-        var svgFile = new StringBuilder(string.Create(CultureInfo.InvariantCulture, $"""<svg version="1.1" baseProfile="full" role="img" {svgSizeAttributes} viewBox="0 0 {option.ViewWidth} {option.ViewWidth}" xmlns="http://www.w3.org/2000/svg">"""));
+        var xlinkNamespace = useReusableShapes ? " xmlns:xlink=\"http://www.w3.org/1999/xlink\"" : string.Empty;
+        var svgFile = new StringBuilder(string.Create(CultureInfo.InvariantCulture, $"""<svg version="1.1" baseProfile="full" role="img" {svgSizeAttributes} viewBox="0 0 {option.ViewWidth} {option.ViewWidth}" xmlns="http://www.w3.org/2000/svg"{xlinkNamespace}>"""));
         svgFile.AppendLine("<title>QR code</title>");
 
         svgFile.AppendLine(string.Create(CultureInfo.InvariantCulture, $"""<rect x="0" y="0" {svgSizeAttributes} fill="{option.Colors.Background.ToHtmlRgb()}"{OpacityAttribute(option.Colors.Background, "fill-opacity")} />"""));
+        if (!string.IsNullOrEmpty(reusableDefinitions))
+        {
+            svgFile.AppendLine("<defs>");
+            svgFile.Append(reusableDefinitions);
+            svgFile.AppendLine("</defs>");
+        }
         svgFile.AppendLine(string.Create(CultureInfo.InvariantCulture, $"<g transform=\"translate({option.QuietZone},{option.QuietZone})\" id=\"MainGraphicLayer-{renderId}\">"));
 
         if (gradientMask != null && option.Eyes.HasGradient)
@@ -102,7 +119,10 @@ public sealed class SvgQrCode : AbstractQRCode, IDisposable
         if (gradientMask != null && !option.Eyes.HasGradient)
             svgFile.AppendLine(gradientMask);
 
-        CreatePixel(option, svgFile, boxCount, pixelsPerModule, renderId);
+        if (useReusableShapes)
+            svgFile.Append(reusablePixelLayer);
+        else
+            CreatePixel(option, svgFile, boxCount, pixelsPerModule, renderId);
 
         if (gradientMask != null)
         {
@@ -149,6 +169,57 @@ public sealed class SvgQrCode : AbstractQRCode, IDisposable
         var y = (option.BoxSize - logoHeight) / 2;
 
         svgFile.AppendLine(string.Format(CultureInfo.InvariantCulture, LogoHolder, x, y, logoWidth, logoHeight, logo.Data, renderId));
+    }
+
+    private string CreateReusablePixel(
+        QrRenderOption option,
+        int boxCount,
+        double pixelsPerModule,
+        string renderId,
+        out string definitions)
+    {
+        var pixelColor = (option.Colors.BackgroundType == QrColorType.Solid) ? option.Colors.Body : Color.White;
+        var defs = new StringBuilder();
+        var layer = new StringBuilder();
+        layer.AppendLine(string.Create(CultureInfo.InvariantCulture,
+            $"<g id=\"PixelLayer-{renderId}\" shape-rendering=\"crispEdges\" fill=\"{pixelColor.ToHtmlRgb()}\"{OpacityAttribute(pixelColor, "fill-opacity")}>"));
+
+        var shapes = new Dictionary<string, (string DefId, double ScaleSize)>(StringComparer.Ordinal);
+        for (var yi = 4; yi < QrCodeData.ModuleMatrix.Count - 4; yi++)
+        {
+            for (var xi = 4; xi < QrCodeData.ModuleMatrix[yi].Count - 4; xi++)
+            {
+                if (IsInEyeFrame(xi - 4, yi - 4, boxCount) || !QrCodeData.ModuleMatrix[yi][xi]) continue;
+
+                var x = (xi - 4) * pixelsPerModule;
+                var y = (yi - 4) * pixelsPerModule;
+                var graphicId = string.Format(CultureInfo.InvariantCulture, "{0}{1}{2}{3}",
+                    QrCodeData.ModuleMatrix[yi - 1][xi] ? 1 : 0,
+                    QrCodeData.ModuleMatrix[yi][xi - 1] ? 1 : 0,
+                    QrCodeData.ModuleMatrix[yi + 1][xi] ? 1 : 0,
+                    QrCodeData.ModuleMatrix[yi][xi + 1] ? 1 : 0);
+
+                if (!shapes.TryGetValue(graphicId, out var shape))
+                {
+                    var graphicItem = _storage.GetGraphic(option.Body + "-" + graphicId, QrGraphicType.Body);
+                    var defId = string.Create(CultureInfo.InvariantCulture, $"qrbody-{renderId}-{option.Body}-{graphicId}");
+                    var transformAttribute = string.IsNullOrEmpty(graphicItem.TopLeft)
+                        ? string.Empty
+                        : string.Create(CultureInfo.InvariantCulture, $" transform=\"{graphicItem.TopLeft}\"");
+                    defs.AppendLine(string.Create(CultureInfo.InvariantCulture,
+                        $"<g id=\"{defId}\"{transformAttribute}>{graphicItem.GraphicData}</g>"));
+                    shape = (defId, pixelsPerModule / graphicItem.GraphicSize);
+                    shapes.Add(graphicId, shape);
+                }
+
+                layer.AppendLine(string.Create(CultureInfo.InvariantCulture,
+                    $"<use xlink:href=\"#{shape.DefId}\" transform=\"translate({x},{y}) scale({shape.ScaleSize}, {shape.ScaleSize})\" />"));
+            }
+        }
+
+        layer.AppendLine("</g>");
+        definitions = defs.ToString();
+        return layer.ToString();
     }
 
     private void CreatePixel(QrRenderOption option, StringBuilder svgFile, int boxCount, double pixelsPerModule, string renderId)
