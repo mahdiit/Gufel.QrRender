@@ -106,6 +106,44 @@ see [template list](https://github.com/mahdiit/Gufel.QrRender/blob/master/Asset/
 ```csharp
 svgRenderer.GetGraphic(templateId: 1).SvgContent
 ```
+
+## Resource catalog and design packs
+
+`StaticResourceRepository` also implements `IResourceCatalog`, so you can enumerate available templates and supported graphic IDs instead of hardcoding them:
+
+```csharp
+using Gufel.QrRender.Models;
+using Gufel.QrRender.Models.Storage;
+
+var catalog = app.GetRequiredService<IResourceCatalog>();
+foreach (var template in catalog.Templates)
+    Console.WriteLine($"{template.Code}: {template.Name}");
+
+var templateExists = catalog.ContainsTemplate(6);
+var frameExists = catalog.ContainsGraphic("12", QrGraphicType.Frame);
+```
+
+The embedded 29 presets and graphics are always available. A version 1 design pack can add entries with arbitrary, nonconsecutive IDs, for example:
+
+```json
+{
+  "Version": 1,
+  "Templates": [
+    { "Code": 105, "Name": "Custom Preset", "Body": 6, "Frame": 12, "Ball": 13 }
+  ]
+}
+```
+
+```csharp
+using Gufel.QrRender.Models.Storage.Model;
+
+var pack = DesignPack.FromJson(File.ReadAllText("design-pack.json"));
+var repository = new StaticResourceRepository(
+    app.GetRequiredService<ILogoLoader>(), pack);
+```
+
+Pack templates must use unique codes (built-in presets cannot be replaced) and must reference existing frame, ball, and body graphic IDs. Unsupported pack versions throw `NotSupportedException` with the supported version, and templates that reference missing IDs throw `InvalidDataException`; the built-in catalog is not modified.
+
 ## Convert Helper
 there are 3 helpers for converting svg content to pdf or png and each of them has pros and cons and there is a commercial library that can help. in this library use a free/open source and fast solution.
 

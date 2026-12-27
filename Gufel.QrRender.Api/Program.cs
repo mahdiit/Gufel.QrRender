@@ -31,7 +31,9 @@ namespace Gufel.QrRender.Api
 
             builder.Services.AddSingleton<ILogoRepository, StaticLogoRepository>();
             builder.Services.AddSingleton<ILogoLoader, LogoLoader>();
-            builder.Services.AddSingleton<IResourceRepository, StaticResourceRepository>();
+            builder.Services.AddSingleton<StaticResourceRepository>();
+            builder.Services.AddSingleton<IResourceRepository>(sp => sp.GetRequiredService<StaticResourceRepository>());
+            builder.Services.AddSingleton<IResourceCatalog>(sp => sp.GetRequiredService<StaticResourceRepository>());
 
             builder.Services.AddControllers()
                 .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
