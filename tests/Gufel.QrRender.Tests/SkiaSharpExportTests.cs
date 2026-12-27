@@ -64,6 +64,39 @@ public class SkiaSharpExportTests
     }
 
     [Fact]
+    public void SvgToPngStreamExportsWithoutFilePaths()
+    {
+        using var svg = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(
+            """<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><rect width="16" height="16" fill="#ff0000"/></svg>"""));
+        using var png = new MemoryStream();
+
+        SkiaSharpExport.SvgToPng(svg, png, "inline.svg");
+
+        png.Position = 0;
+        using var bitmap = SKBitmap.Decode(png);
+        Assert.NotNull(bitmap);
+        Assert.Equal(16, bitmap.Width);
+        Assert.Equal(16, bitmap.Height);
+        var color = bitmap.GetPixel(8, 8);
+        Assert.Equal(255, color.Red);
+        Assert.Equal(255, color.Alpha);
+    }
+
+    [Theory]
+    [MemberData(nameof(InvalidSvgContents))]
+    public void SvgToPngStreamRejectsSvgWithoutUsableDimensions(string svgContent)
+    {
+        using var svg = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(svgContent));
+        using var png = new MemoryStream();
+
+        var error = Assert.Throws<InvalidDataException>(
+            () => SkiaSharpExport.SvgToPng(svg, png, "inline-invalid.svg"));
+
+        Assert.Contains("inline-invalid.svg", error.Message);
+        Assert.Equal(0, png.Length);
+    }
+
+    [Fact]
     public void SvgToPdfExportsValidSvg()
     {
         using var directory = new TempDirectory();
@@ -77,6 +110,34 @@ public class SkiaSharpExportTests
         var bytes = File.ReadAllBytes(pdfPath);
         Assert.True(bytes.Length > 4);
         Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(bytes, 0, 4));
+    }
+
+    [Fact]
+    public void SvgToPdfStreamExportsWithoutFilePaths()
+    {
+        using var svg = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(
+            """<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><rect width="16" height="16" fill="#ff0000"/></svg>"""));
+        using var pdf = new MemoryStream();
+
+        SkiaSharpExport.SvgToPdf(svg, pdf, "inline.svg");
+
+        var bytes = pdf.ToArray();
+        Assert.True(bytes.Length > 4);
+        Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(bytes, 0, 4));
+    }
+
+    [Theory]
+    [MemberData(nameof(InvalidSvgContents))]
+    public void SvgToPdfStreamRejectsSvgWithoutUsableDimensions(string svgContent)
+    {
+        using var svg = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(svgContent));
+        using var pdf = new MemoryStream();
+
+        var error = Assert.Throws<InvalidDataException>(
+            () => SkiaSharpExport.SvgToPdf(svg, pdf));
+
+        Assert.Contains("SVG stream", error.Message);
+        Assert.Equal(0, pdf.Length);
     }
 
     private sealed class TempDirectory : IDisposable

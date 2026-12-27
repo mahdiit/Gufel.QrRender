@@ -56,6 +56,16 @@ The API reads its license from the `LICENSE_TYPE` and `LICENSE_KEY` environment 
 
 Open [Swagger UI](http://127.0.0.1:8080/swagger) to try the sample API. The container includes Inkscape, Magick.NET and SkiaSharp.
 
+### Sample API export services
+
+`GET /QrCode` and `POST /QrCode` return SVG directly. For PNG and PDF conversions, `SkiaSharp` is the default and runs in memory without writing temporary files:
+
+```text
+GET /QrCode?templateId=1&exportType=Png&payload=sample&level=M
+```
+
+Omit `serviceType` (or send `"serviceType": null` in the POST body) to use the default. To select another backend explicitly, pass `serviceType=MagicNet` or `serviceType=Inkscape` in the query string, or `"serviceType": "MagicNet"` / `"serviceType": "Inkscape"` in the POST body. Inkscape requires `INKSCAPE_PATH`; both alternatives use their existing file-based helpers. See [docs/in-memory-export.md](docs/in-memory-export.md) for the cross-backend benchmark and fidelity comparison.
+
 ## Sample:
 web api sample project found under folder: `Gufel.QrRender.Api`
 
@@ -216,6 +226,14 @@ ENV INKSCAPE_PATH=/usr/bin/inkscape
 ```csharp
 SkiaSharpExport.SvgToPdf(svgPath, svgPath + "-skia.pdf");
 SkiaSharpExport.SvgToPng(svgPath, svgPath + "-skia.png");
+```
+
+Stream overloads convert existing SVG content without temporary files:
+
+```csharp
+using var input = new MemoryStream(Encoding.UTF8.GetBytes(svgContent));
+using var output = new MemoryStream();
+SkiaSharpExport.SvgToPng(input, output, "qr.svg");
 ```
 
 ### MagickNet
