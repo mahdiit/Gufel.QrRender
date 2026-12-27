@@ -1,18 +1,20 @@
 <Solution>
+<Project Path="Gufel.QrRender.Inkscape/Gufel.QrRender.Inkscape.csproj" />
+<Project Path="Gufel.QrRender.MagickNet/Gufel.QrRender.MagickNet.csproj" />
   <Project Path="Gufel.QrRender.Models/Gufel.QrRender.Models.csproj" />
   <Project Path="Gufel.QrRender.Providers/Gufel.QrRender.Providers.csproj" />
-  <Project Path="Gufel.QrRender.Inkscape/Gufel.QrRender.Inkscape.csproj" />
-  <Project Path="Gufel.QrRender.MagickNet/Gufel.QrRender.MagickNet.csproj" />
-  <Project Path="Gufel.QrRender.SkiaSharp/Gufel.QrRender.SkiaSharp.csproj" />
-  <Project Path="Gufel.QrRender.SampleConsoleApp/Gufel.QrRender.SampleConsoleApp.csproj" />
-  <Project Path="samples/Gufel.QrRender.Sample.SvgOnly/Gufel.QrRender.Sample.SvgOnly.csproj" />
-  <Project Path="samples/Gufel.QrRender.Sample.SkiaSharp/Gufel.QrRender.Sample.SkiaSharp.csproj" />
-  <Project Path="samples/Gufel.QrRender.Sample.MagickNet/Gufel.QrRender.Sample.MagickNet.csproj" />
-  <Project Path="samples/Gufel.QrRender.Sample.Inkscape/Gufel.QrRender.Sample.Inkscape.csproj" />
   <Project Path="Gufel.QrRender.Api/Gufel.QrRender.Api.csproj" Id="6e3b8920-8515-4eb4-954c-3f53f6fb2a68" />
+<Project Path="Gufel.QrRender.SkiaSharp/Gufel.QrRender.SkiaSharp.csproj" />
   <Project Path="tests/Gufel.QrRender.ArgumentRecorder/Gufel.QrRender.ArgumentRecorder.csproj" />
   <Project Path="tests/Gufel.QrRender.Benchmarks/Gufel.QrRender.Benchmarks.csproj" />
   <Project Path="tests/Gufel.QrRender.Tests/Gufel.QrRender.Tests.csproj" />
+<Folder Name="/Samples/">
+<Project Path="Gufel.QrRender.SampleConsoleApp/Gufel.QrRender.SampleConsoleApp.csproj" />
+<Project Path="samples/Gufel.QrRender.Sample.Inkscape/Gufel.QrRender.Sample.Inkscape.csproj" />
+<Project Path="samples/Gufel.QrRender.Sample.MagickNet/Gufel.QrRender.Sample.MagickNet.csproj" />
+<Project Path="samples/Gufel.QrRender.Sample.SkiaSharp/Gufel.QrRender.Sample.SkiaSharp.csproj" />
+<Project Path="samples/Gufel.QrRender.Sample.SvgOnly/Gufel.QrRender.Sample.SvgOnly.csproj" />
+</Folder>
 <Folder Name="/Solution Items/">
     <File Path="Directory.Build.props" />
     <File Path="Directory.Packages.props" />
