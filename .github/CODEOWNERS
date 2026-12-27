@@ -1,0 +1,4 @@
+# Visual baselines, the baseline manifest, and tracked decode failures require maintainer review.
+/tests/Gufel.QrRender.Tests/TemplateRegression/baselines/ @mahdiit
+/tests/Gufel.QrRender.Tests/TemplateRegression/visual-baselines.json @mahdiit
+/tests/Gufel.QrRender.Tests/TemplateRegression/known-decode-failures.json @mahdiit

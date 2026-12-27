@@ -62,6 +62,16 @@ docker build -f Gufel.QrRender.Api/Dockerfile -t gufel-qrrender .
 docker run --rm -p 127.0.0.1:8080:8080 gufel-qrrender
 ```
 
+The template regression suite (174 decode cases across all 29 templates plus reviewed visual baselines) runs as part
+of the normal test command. Run only that suite locally or in a focused CI job with:
+
+```sh
+dotnet test --project tests/Gufel.QrRender.Tests/Gufel.QrRender.Tests.csproj -c Release --filter-trait "Category=TemplateRegression"
+```
+
+See [docs/template-regression-tests.md](docs/template-regression-tests.md) for the payload matrix, tracked known
+failures, failure artifacts, and the review flow for updating visual baselines.
+
 The API reads its license from the `LICENSE_TYPE` and `LICENSE_KEY` environment variables. `LICENSE_TYPE` defaults to `OpenSource`; for commercial use pass `-e LICENSE_TYPE=Commercial -e LICENSE_KEY=<your-license-key>`.
 
 Open [Swagger UI](http://127.0.0.1:8080/swagger) to try the sample API. The container includes Inkscape, Magick.NET and SkiaSharp.
