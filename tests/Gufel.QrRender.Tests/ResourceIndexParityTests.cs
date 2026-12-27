@@ -89,7 +89,7 @@ public class ResourceIndexParityTests
 
     private static string? DecodeSvg(string svg)
     {
-        var size = (int)XElement.Parse(svg).Attribute("width")!;
+        var size = (int)Math.Ceiling((double)XElement.Parse(svg).Attribute("width")!);
         using var image = new SKSvg();
         using var bitmap = new SKBitmap(size, size, SKColorType.Bgra8888, SKAlphaType.Opaque);
         using var canvas = new SKCanvas(bitmap);
@@ -177,6 +177,8 @@ public class ResourceIndexParityTests
 
             if (template.QuietZonePixel is >= 0)
                 result.QuietZone = template.QuietZonePixel.Value;
+            else if (template.QuietZoneModules is >= 0)
+                result.QuietZoneModules = template.QuietZoneModules.Value;
 
             if (string.IsNullOrEmpty(template.Logo))
                 return result;

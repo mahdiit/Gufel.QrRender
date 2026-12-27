@@ -15,10 +15,12 @@ public class TemplateDocumentationTests
     };
 
     [Theory]
-    [InlineData("Guided-Automatic", 140)]
-    [InlineData("Guided-Explicit-Zero", 0)]
-    [InlineData("Guided-Explicit-Positive", 60)]
-    public void DocumentedQuietZoneExamplesMatchMapperBehavior(string name, int expectedQuietZone)
+    [InlineData("Guided-Automatic", null, 4)]
+    [InlineData("Guided-Explicit-Zero", 0, 4)]
+    [InlineData("Guided-Explicit-Positive", 60, 4)]
+    [InlineData("Guided-Modules", null, 6)]
+    public void DocumentedQuietZoneExamplesMatchMapperBehavior(
+        string name, int? expectedQuietZonePixel, int expectedQuietZoneModules)
     {
         var guide = File.ReadAllText(Path.Combine(RepositoryPaths.Root, "Asset", "template.md"));
         var template = FindDocumentedTemplate(guide, name);
@@ -27,7 +29,10 @@ public class TemplateDocumentationTests
 
         var option = repository.GetTemplate(template.Code);
 
-        Assert.Equal(expectedQuietZone, option.QuietZone);
+        Assert.Equal(expectedQuietZonePixel.HasValue, option.HasExplicitQuietZone);
+        if (expectedQuietZonePixel.HasValue)
+            Assert.Equal(expectedQuietZonePixel.Value, option.QuietZone);
+        Assert.Equal(expectedQuietZoneModules, option.QuietZoneModules);
     }
 
     private static TemplateDataItem FindDocumentedTemplate(string guide, string name)

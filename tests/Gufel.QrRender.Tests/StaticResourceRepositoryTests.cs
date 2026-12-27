@@ -321,15 +321,56 @@ public class StaticResourceRepositoryTests
     }
 
     [Fact]
-    public void OmittedQuietZonePixelUsesDefaultMargin()
+    public void OmittedQuietZonePixelUsesModuleBasedDefault()
     {
         var repository = CreateTemplateRepository("""{ "Code": 1 }""");
 
         var option = repository.GetTemplate(1);
 
-        var expected = new QrRenderOption(2000).QuietZone;
-        Assert.Equal(140, expected);
-        Assert.Equal(expected, option.QuietZone);
+        Assert.False(option.HasExplicitQuietZone);
+        Assert.Equal(4, option.QuietZoneModules);
+        Assert.Equal(new QrRenderOption(2000).ResolveQuietZone(25), option.ResolveQuietZone(25), 10);
+    }
+
+    [Theory]
+    [InlineData("0", 0)]
+    [InlineData("6", 6)]
+    public void TemplateQuietZoneModulesMapsToOptionModules(string rawValue, int expected)
+    {
+        var repository = CreateTemplateRepository(
+            $$"""{ "Code": 1, "QuietZoneModules": {{rawValue}} }""");
+
+        var option = repository.GetTemplate(1);
+
+        Assert.False(option.HasExplicitQuietZone);
+        Assert.Equal(expected, option.QuietZoneModules);
+    }
+
+    [Fact]
+    public void TemplateQuietZonePixelTakesPrecedenceOverQuietZoneModules()
+    {
+        var repository = CreateTemplateRepository(
+            """{ "Code": 1, "QuietZonePixel": 60, "QuietZoneModules": 9 }""");
+
+        var option = repository.GetTemplate(1);
+
+        Assert.True(option.HasExplicitQuietZone);
+        Assert.Equal(60, option.QuietZone);
+        Assert.Equal(60, option.ResolveQuietZone(25), 10);
+    }
+
+    [Theory]
+    [InlineData("-1")]
+    [InlineData("\"-2\"")]
+    public void NegativeQuietZoneModulesFallsBackToDefaultModuleMargin(string rawValue)
+    {
+        var repository = CreateTemplateRepository(
+            $$"""{ "Code": 1, "QuietZoneModules": {{rawValue}} }""");
+
+        var option = repository.GetTemplate(1);
+
+        Assert.False(option.HasExplicitQuietZone);
+        Assert.Equal(4, option.QuietZoneModules);
     }
 
     [Fact]

@@ -89,19 +89,24 @@ public enum QrColorType
 
 gradient colors are first `BodyColor` and second `BodyColorGradient`
 
-there is `QuietZonePixel` around the main barcode that makes the qrcode reader read the code better.
-The template mapper treats the property as follows on the 2000 px template canvas:
+there is a quiet zone around the main barcode that makes the qrcode reader read the code better.
+`QuietZonePixel` sets an explicit pixel margin, while `QuietZoneModules` sets a margin in modules that is
+resolved from the final module size once the payload is encoded. The template mapper treats them as follows:
 
-| `QuietZonePixel` in template JSON | Resulting `QrRenderOption.QuietZone` |
+| Template JSON | Resulting `QrRenderOption` |
 |:---|:---|
-| omitted or `null` | automatic margin: `floor(2000 * 0.07) = 140` px |
-| `0` | explicit zero margin |
-| positive value, e.g. `60` | that explicit margin in pixels |
-| negative value, e.g. `-10` | ignored; falls back to the automatic `140` px margin |
+| `QuietZonePixel` positive or `0`, e.g. `60` | explicit pixel margin in `QuietZone`; overrides `QuietZoneModules` |
+| `QuietZonePixel` omitted, `null`, or negative | ignored; falls back to the module-based margin |
+| `QuietZoneModules` positive or `0` (and no explicit `QuietZonePixel`) | that many modules per side in `QuietZoneModules` |
+| both omitted, `null`, or negative | automatic `4`-module margin per side (`QuietZoneModules = 4`) |
+
+Explicit pixel values keep the exact pixel dimensions used before module-based defaults were introduced,
+including on the 2000 px template canvas. Module-based margins stay the same number of modules for short and
+dense payloads at every `BoxSize`.
 
 Examples:
 
-Omitted `QuietZonePixel` uses the automatic `140` px margin:
+Omitted `QuietZonePixel` and `QuietZoneModules` use the automatic 4-module margin:
 
 ```json
 {
@@ -130,6 +135,17 @@ An explicit positive value sets the margin in pixels; for example `60` uses a `6
     "BodyColor": "#000000",
     "Name": "Guided-Explicit-Positive",
     "QuietZonePixel": "60"
+}
+```
+
+`QuietZoneModules` selects the margin in modules instead of pixels; for example `6` uses a six-module margin:
+
+```json
+{
+    "Code": "93",
+    "BodyColor": "#000000",
+    "Name": "Guided-Modules",
+    "QuietZoneModules": "6"
 }
 ```
 

@@ -144,6 +144,27 @@ var repository = new StaticResourceRepository(
 
 Pack templates must use unique codes (built-in presets cannot be replaced) and must reference existing frame, ball, and body graphic IDs. Unsupported pack versions throw `NotSupportedException` with the supported version, and templates that reference missing IDs throw `InvalidDataException`; the built-in catalog is not modified.
 
+## Quiet zones
+
+`QrRenderOption` resolves the quiet zone from the final module grid by default. `QuietZoneModules` defaults to `4` (the QR specification margin), so the same number of modules surrounds short and dense payloads at any `BoxSize`; the SVG viewport, background and layer placement all use that resolved margin.
+
+```csharp
+var option = new QrRenderOption(512)
+{
+    QuietZoneModules = 4 // optional; 4 is the default
+};
+```
+
+To keep an explicit pixel margin (including zero), set `QuietZone`. Explicit pixel values always take precedence over `QuietZoneModules`, so callers that need the previous 7% pixel margin can retain their existing dimensions:
+
+```csharp
+var boxSize = 512;
+var legacyMargin = Convert.ToInt32(Math.Floor(boxSize * 0.07)); // 35 px
+var option = new QrRenderOption(boxSize) { QuietZone = legacyMargin };
+```
+
+`GetGraphic` still returns the requested `BoxSize` (excluding the quiet zone), while the SVG `width`, `height` and `viewBox` include both resolved margins. Use `ResolveQuietZone(moduleCount)` and `ResolveViewWidth(moduleCount)` to predict the geometry after encoding. Templates use `QuietZonePixel` for explicit pixel margins (all built-in presets set it) or `QuietZoneModules` for a module-based margin; see [Asset/template.md](Asset/template.md).
+
 ## Convert Helper
 there are 3 helpers for converting svg content to pdf or png and each of them has pros and cons and there is a commercial library that can help. in this library use a free/open source and fast solution.
 

@@ -26,7 +26,11 @@ public class SvgQrCodeTests
     [Fact]
     public void FractionalModulesFitBetweenEqualMargins()
     {
-        var (svg, size) = Render(new QrRenderOption(128));
+        var option = new QrRenderOption(128);
+        var (svg, size) = Render(option);
+        var moduleCount = ModuleCountFor(Payload);
+        var margin = option.ResolveQuietZone(moduleCount);
+        var viewWidth = option.ResolveViewWidth(moduleCount);
         var root = XElement.Parse(svg);
         var background = root.Element(Svg + "rect")!;
         var layer = root.Element(Svg + "g")!;
@@ -34,12 +38,17 @@ public class SvgQrCodeTests
         var pixels = body.Elements(Svg + "rect");
 
         Assert.Equal(128, size);
-        Assert.Equal(144, (int)root.Attribute("width")!);
-        Assert.Equal(144, (int)root.Attribute("height")!);
-        Assert.Equal("0 0 144 144", (string?)root.Attribute("viewBox"));
-        Assert.Equal(144, (int)background.Attribute("width")!);
-        Assert.Equal(144, (int)background.Attribute("height")!);
-        Assert.Equal("translate(8,8)", (string?)layer.Attribute("transform"));
+        Assert.Equal(4, option.QuietZoneModules);
+        Assert.Equal(20.48, margin, 10);
+        Assert.Equal(168.96, viewWidth, 10);
+        Assert.Equal(viewWidth, (double)root.Attribute("width")!, 10);
+        Assert.Equal(viewWidth, (double)root.Attribute("height")!, 10);
+        Assert.Equal($"0 0 {viewWidth.ToString(CultureInfo.InvariantCulture)} {viewWidth.ToString(CultureInfo.InvariantCulture)}",
+            (string?)root.Attribute("viewBox"));
+        Assert.Equal(viewWidth, (double)background.Attribute("width")!, 10);
+        Assert.Equal(viewWidth, (double)background.Attribute("height")!, 10);
+        Assert.Equal($"translate({margin.ToString(CultureInfo.InvariantCulture)},{margin.ToString(CultureInfo.InvariantCulture)})",
+            (string?)layer.Attribute("transform"));
         Assert.Equal(5.12, (double)pixels.First().Attribute("width")!, 10);
         Assert.Equal(128, pixels.Max(p => (double)p.Attribute("x")! + (double)p.Attribute("width")!), 10);
         Assert.Equal(128, pixels.Max(p => (double)p.Attribute("y")! + (double)p.Attribute("height")!), 10);
@@ -184,7 +193,7 @@ public class SvgQrCodeTests
 
     private static (int MinX, int MaxX, int MinY, int MaxY) RedBounds(string svg)
     {
-        var size = (int)XElement.Parse(svg).Attribute("width")!;
+        var size = BitmapSize(svg);
         using var image = new SKSvg();
         using var bitmap = new SKBitmap(size, size, SKColorType.Bgra8888, SKAlphaType.Opaque);
         using var canvas = new SKCanvas(bitmap);
@@ -222,6 +231,8 @@ public class SvgQrCodeTests
                 LogoSize = new SizeF(logo.Width, logo.Height)
             }
         };
+        var moduleCount = ModuleCountFor(Payload);
+        var viewWidth = Convert.ToInt32(option.ResolveViewWidth(moduleCount));
         var (svg, _) = Render(option);
         var tempDir = Directory.CreateTempSubdirectory("qrrender-logo-");
         try
@@ -233,8 +244,8 @@ public class SvgQrCodeTests
             SkiaSharpExport.SvgToPng(svgPath, pngPath);
 
             using var exported = SKBitmap.Decode(pngPath);
-            Assert.Equal(option.ViewWidth, exported.Width);
-            Assert.Equal(option.ViewWidth, exported.Height);
+            Assert.Equal(viewWidth, exported.Width);
+            Assert.Equal(viewWidth, exported.Height);
 
             var redPixels = new List<(int X, int Y)>();
             for (var y = 0; y < exported.Height; y++)
@@ -252,7 +263,7 @@ public class SvgQrCodeTests
             var maxY = redPixels.Max(p => p.Y);
             Assert.InRange(maxX - minX + 1, 25, 27);
             Assert.InRange(maxY - minY + 1, 12, 14);
-            var expectedCenter = option.QuietZone + option.BoxSize / 2.0;
+            var expectedCenter = option.ResolveQuietZone(moduleCount) + option.BoxSize / 2.0;
             Assert.InRange((minX + maxX) / 2.0, expectedCenter - 1, expectedCenter + 1);
             Assert.InRange((minY + maxY) / 2.0, expectedCenter - 1, expectedCenter + 1);
         }
@@ -270,7 +281,7 @@ public class SvgQrCodeTests
     public void RenderedQrDecodesAtRequestedSize(int size, int extraCharacters)
     {
         var payload = Payload + new string('a', extraCharacters);
-        var option = new QrRenderOption(size);
+        var option = new QrRenderOption(size) { QuietZone = Convert.ToInt32(Math.Floor(size * 0.07)) };
         var (svg, boxSize) = Render(option, payload);
         using var image = new SKSvg();
         using var bitmap = new SKBitmap(option.ViewWidth, option.ViewWidth, SKColorType.Bgra8888, SKAlphaType.Opaque);
@@ -837,9 +848,9 @@ public class SvgQrCodeTests
         var constructed = XElement.Parse(Render(new QrRenderOption(2000)).SvgContent);
         var initialized = XElement.Parse(Render(new QrRenderOption { BoxSize = 2000 }).SvgContent);
 
-        Assert.Equal("0 0 2280 2280", (string?)initialized.Attribute("viewBox"));
-        Assert.Equal("2280", (string?)initialized.Attribute("width"));
-        Assert.Equal("translate(140,140)", (string?)initialized.Element(Svg + "g")!.Attribute("transform"));
+        Assert.Equal("0 0 2640 2640", (string?)initialized.Attribute("viewBox"));
+        Assert.Equal("2640", (string?)initialized.Attribute("width"));
+        Assert.Equal("translate(320,320)", (string?)initialized.Element(Svg + "g")!.Attribute("transform"));
         Assert.Equal((string?)constructed.Attribute("viewBox"), (string?)initialized.Attribute("viewBox"));
         Assert.Equal((string?)constructed.Element(Svg + "g")!.Attribute("transform"),
             (string?)initialized.Element(Svg + "g")!.Attribute("transform"));
@@ -847,15 +858,22 @@ public class SvgQrCodeTests
 
     private static SKColor RenderPixelAt(string svg, int x, int y)
     {
-        var root = XElement.Parse(svg);
-        var width = (int)root.Attribute("width")!;
-        var height = (int)root.Attribute("height")!;
+        var size = BitmapSize(svg);
         using var image = new SKSvg();
-        using var bitmap = new SKBitmap(width, height, SKColorType.Bgra8888, SKAlphaType.Premul);
+        using var bitmap = new SKBitmap(size, size, SKColorType.Bgra8888, SKAlphaType.Premul);
         using var canvas = new SKCanvas(bitmap);
         canvas.Clear(SKColors.Transparent);
         canvas.DrawPicture(image.FromSvg(svg)!);
         return bitmap.GetPixel(x, y);
+    }
+
+    private static int BitmapSize(string svg)
+        => (int)Math.Ceiling((double)XElement.Parse(svg).Attribute("width")!);
+
+    private static int ModuleCountFor(string payload, QRCodeGenerator.ECCLevel level = QRCodeGenerator.ECCLevel.M)
+    {
+        using var data = QRCodeGenerator.GenerateQrCode(payload, level);
+        return data.ModuleMatrix.Count - 8;
     }
 
     private static string Render(QrColorType type, Color? gradient, bool includeEyes, string payload = Payload)
@@ -875,7 +893,7 @@ public class SvgQrCodeTests
 
     private static string? DecodeSvg(string svg)
     {
-        var size = (int)XElement.Parse(svg).Attribute("width")!;
+        var size = BitmapSize(svg);
         using var image = new SKSvg();
         using var bitmap = new SKBitmap(size, size, SKColorType.Bgra8888, SKAlphaType.Opaque);
         using var canvas = new SKCanvas(bitmap);
