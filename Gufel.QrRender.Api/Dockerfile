@@ -21,11 +21,17 @@ WORKDIR /src
 COPY global.json Directory.Build.props Directory.Packages.props ./
 COPY ["Gufel.QrRender.Models/Gufel.QrRender.Models.csproj", "Gufel.QrRender.Models/"]
 COPY ["Gufel.QrRender.Providers/Gufel.QrRender.Providers.csproj", "Gufel.QrRender.Providers/"]
+COPY ["Gufel.QrRender.Inkscape/Gufel.QrRender.Inkscape.csproj", "Gufel.QrRender.Inkscape/"]
+COPY ["Gufel.QrRender.MagickNet/Gufel.QrRender.MagickNet.csproj", "Gufel.QrRender.MagickNet/"]
+COPY ["Gufel.QrRender.SkiaSharp/Gufel.QrRender.SkiaSharp.csproj", "Gufel.QrRender.SkiaSharp/"]
 COPY ["Gufel.QrRender.Api/Gufel.QrRender.Api.csproj", "Gufel.QrRender.Api/"]
 RUN dotnet restore "./Gufel.QrRender.Api/Gufel.QrRender.Api.csproj"
 
 COPY Gufel.QrRender.Models/ Gufel.QrRender.Models/
 COPY Gufel.QrRender.Providers/ Gufel.QrRender.Providers/
+COPY Gufel.QrRender.Inkscape/ Gufel.QrRender.Inkscape/
+COPY Gufel.QrRender.MagickNet/ Gufel.QrRender.MagickNet/
+COPY Gufel.QrRender.SkiaSharp/ Gufel.QrRender.SkiaSharp/
 COPY Gufel.QrRender.Api/ Gufel.QrRender.Api/
 RUN dotnet publish Gufel.QrRender.Api/Gufel.QrRender.Api.csproj \
     -c $BUILD_CONFIGURATION --no-restore -o /app/publish \

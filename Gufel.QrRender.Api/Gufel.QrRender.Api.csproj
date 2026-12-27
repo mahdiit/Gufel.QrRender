@@ -20,5 +20,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Gufel.QrRender.Providers\Gufel.QrRender.Providers.csproj" />
+    <ProjectReference Include="..\Gufel.QrRender.Inkscape\Gufel.QrRender.Inkscape.csproj" />
+    <ProjectReference Include="..\Gufel.QrRender.MagickNet\Gufel.QrRender.MagickNet.csproj" />
+    <ProjectReference Include="..\Gufel.QrRender.SkiaSharp\Gufel.QrRender.SkiaSharp.csproj" />
   </ItemGroup>
 </Project>

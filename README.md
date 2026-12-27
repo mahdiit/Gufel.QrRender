@@ -3,11 +3,11 @@
 [![Test coverage](https://raw.githubusercontent.com/mahdiit/Gufel.QrRender/badges/badge_linecoverage.svg)](https://github.com/mahdiit/Gufel.QrRender/actions/workflows/ci.yml)
 
 
-Based on [`QRCoder`](https://github.com/Shane32/QRCoder) [`nuget`](https://www.nuget.org/packages/QRCoder) package, this package exports qrcode as high quality verctor svg format with customization and templates. You can also export svg as png or pdf with helper services and tools.
+Based on [`QRCoder`](https://github.com/Shane32/QRCoder) [`nuget`](https://www.nuget.org/packages/QRCoder) package, this package exports qrcode as high quality verctor svg format with customization and templates. SVG rendering and its embedded resources live in the core `Gufel.QrRender` package; PNG and PDF export are provided by optional `Gufel.QrRender.SkiaSharp`, `Gufel.QrRender.MagickNet`, and `Gufel.QrRender.Inkscape` packages.
 
 Choose from [29 predefined templates](https://github.com/mahdiit/Gufel.QrRender/blob/master/Asset/template.md) to render an SVG QR code.
 
-Version 2.0.0 requires .NET 10. Custom raster logos can be PNG, JPEG, GIF, BMP, WebP or TIFF. Raster logos are resized to fit within 512 pixels on their longest side when embedded, and source images larger than 8192 pixels on either side are rejected.
+Version 2.0.0 requires .NET 10. SVG logos load with the core package. Raster logos (PNG, JPEG, GIF, BMP, WebP or TIFF) require the optional `Gufel.QrRender.MagickNet` package and its `MagickRasterLogoLoader`. Raster logos are resized to fit within 512 pixels on their longest side when embedded, and source images larger than 8192 pixels on either side are rejected.
 
 | ![13](https://raw.githubusercontent.com/mahdiit/Gufel.QrRender/master/Asset/template/13.png)  | ![15](https://raw.githubusercontent.com/mahdiit/Gufel.QrRender/master/Asset/template/15.png) |
 |:---:|:--:|
@@ -17,6 +17,16 @@ Version 2.0.0 requires .NET 10. Custom raster logos can be PNG, JPEG, GIF, BMP, 
 ```sh
 dotnet add package Gufel.QrRender
 ```
+
+PNG and PDF export are optional, and each converter is a separate package:
+
+```sh
+dotnet add package Gufel.QrRender.SkiaSharp   # SkiaSharp exporter (default in the sample API)
+dotnet add package Gufel.QrRender.MagickNet   # Magick.NET exporter and raster logo loader
+dotnet add package Gufel.QrRender.Inkscape    # Inkscape CLI exporter
+```
+
+Export namespaces are unchanged (`Gufel.QrRender.Providers.Export.Skia`, `.Magick`, `.Inkscape`). See [docs/package-split.md](https://github.com/mahdiit/Gufel.QrRender/blob/master/docs/package-split.md) for what moved, migration steps for existing consumers, and the before/after restored dependency and package-size comparison.
 
 The packages are also mirrored to GitHub Packages, and the sample API is published as a container image to GitHub Container Registry:
 
@@ -33,7 +43,7 @@ See [docs/releasing.md](https://github.com/mahdiit/Gufel.QrRender/blob/master/do
 3. ⭐ Ability to define and rotate eye graphics based on placement
 4. ⭐ Ability to customize all graphics by defining dedicated storage
 5. ⭐ Template definition to simplify production
-6. ⭐ PDF and PNG output helper
+6. ⭐ Optional PDF and PNG output helper packages
 7. ⭐ Sample and Dockerized project
 8. ⭐ Outputs work on all operating systems: Linux, Mac and Windows
 
@@ -103,6 +113,17 @@ services.AddSingleton<ILogoLoader, LogoLoader>();
 services.AddSingleton<IResourceRepository, StaticResourceRepository>();
 ```
 > note: default resource manger implemented and use static resource that embed in assembly file
+
+When rendering raster logos, add the `Gufel.QrRender.MagickNet` package and register its loader:
+
+```csharp
+using Gufel.QrRender.Models.Storage;
+using Gufel.QrRender.Providers.Storage;
+
+services.AddSingleton<IRasterLogoLoader, MagickRasterLogoLoader>();
+```
+
+`LogoLoader` takes the optional `IRasterLogoLoader` constructor argument, so the existing registration above picks it up. When constructing directly, pass the loader as the second argument: `new LogoLoader(repo, new MagickRasterLogoLoader())`. SVG logos still work with the core package alone; raster logos without a loader throw `NotSupportedException` with migration guidance.
 
 next pass `qrCodeData` to main svg creator:
 ```csharp
@@ -176,7 +197,7 @@ var option = new QrRenderOption(boxSize) { QuietZone = legacyMargin };
 `GetGraphic` still returns the requested `BoxSize` (excluding the quiet zone), while the SVG `width`, `height` and `viewBox` include both resolved margins. Use `ResolveQuietZone(moduleCount)` and `ResolveViewWidth(moduleCount)` to predict the geometry after encoding. Templates use `QuietZonePixel` for explicit pixel margins (all built-in presets set it) or `QuietZoneModules` for a module-based margin; see [Asset/template.md](Asset/template.md).
 
 ## Convert Helper
-there are 3 helpers for converting svg content to pdf or png and each of them has pros and cons and there is a commercial library that can help. in this library use a free/open source and fast solution.
+there are 3 helpers for converting svg content to pdf or png and each of them has pros and cons and there is a commercial library that can help. in this library use a free/open source and fast solution. Each helper lives in its optional package: `Gufel.QrRender.SkiaSharp` (`SkiaSharpExport`), `Gufel.QrRender.MagickNet` (`MagickNetExport`), and `Gufel.QrRender.Inkscape` (`InkscapeExportBuilder`). Install the package for the backend you use; the namespaces shown below are unchanged. See [docs/package-split.md](docs/package-split.md) for the migration guide.
 
 | Method       | Platform           | Free | Quality    |
 | ------------ | ------------------ | ---- | ---------- |

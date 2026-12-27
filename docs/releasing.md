@@ -3,12 +3,12 @@
 Releases are driven by `v*.*.*` Git tags. Pushing a tag triggers [`.github/workflows/release.yml`](../.github/workflows/release.yml), which:
 
 1. Checks that the tag version matches `<Version>` in `Directory.Build.props`, builds the solution in Release, and runs the tests.
-2. Packs `Gufel.QrRender` and `Gufel.QrRender.Models` and pushes them to:
+2. Packs `Gufel.QrRender`, `Gufel.QrRender.Models`, and the optional `Gufel.QrRender.SkiaSharp`, `Gufel.QrRender.MagickNet`, and `Gufel.QrRender.Inkscape` packages and pushes them to:
    - **GitHub Packages** (`https://nuget.pkg.github.com/mahdiit/index.json`) using the workflow's `GITHUB_TOKEN`.
    - **nuget.org** (`https://api.nuget.org/v3/index.json`) using a short-lived API key from NuGet.org Trusted Publishing (GitHub OIDC).
 3. Builds `Gufel.QrRender.Api/Dockerfile` and pushes the image to `ghcr.io/mahdiit/gufel.qrrender`.
 
-[`.github/workflows/ci.yml`](../.github/workflows/ci.yml) builds the solution and runs the tests on every pull request and push to `master`. Tests collect line coverage with Microsoft Code Coverage; on pushes to `master` (and manual runs on `master`), CI renders a badge with ReportGenerator (pinned in `dotnet-tools.json`) and publishes `badge_linecoverage.svg` to the `badges` branch, which the README badge links to. The Docker build job (without pushing) runs on every push to `master` and manual run, and on pull requests only when the change touches the container inputs: `.dockerignore`, `Gufel.QrRender.Api`, `Gufel.QrRender.Models`, `Gufel.QrRender.Providers`, `Directory.Build.props`, `Directory.Packages.props`, `global.json`, or `ci.yml` itself. Only the **Build and test** check needs to be required for merging.
+[`.github/workflows/ci.yml`](../.github/workflows/ci.yml) builds the solution and runs the tests on every pull request and push to `master`. Tests collect line coverage with Microsoft Code Coverage; on pushes to `master` (and manual runs on `master`), CI renders a badge with ReportGenerator (pinned in `dotnet-tools.json`) and publishes `badge_linecoverage.svg` to the `badges` branch, which the README badge links to. The Docker build job (without pushing) runs on every push to `master` and manual run, and on pull requests only when the change touches the container inputs: `.dockerignore`, `Gufel.QrRender.Api`, `Gufel.QrRender.Models`, `Gufel.QrRender.Providers`, `Gufel.QrRender.Inkscape`, `Gufel.QrRender.MagickNet`, `Gufel.QrRender.SkiaSharp`, `Directory.Build.props`, `Directory.Packages.props`, `global.json`, or `ci.yml` itself. Only the **Build and test** check needs to be required for merging.
 
 ## One-time setup
 
@@ -22,7 +22,7 @@ No long-lived NuGet API key is stored in the repository. Instead, the workflow e
    - **Repository:** `Gufel.QrRender`
    - **Workflow File:** `release.yml` (file name only, not the full path)
    - **Environment:** leave empty — the workflow does not use a GitHub environment
-   - **Scopes:** add package patterns for `Gufel.QrRender` and `Gufel.QrRender.Models` (or `Gufel.QrRender*`) and allow publishing both new packages and new versions of existing packages
+   - **Scopes:** add package patterns for `Gufel.QrRender`, `Gufel.QrRender.Models`, `Gufel.QrRender.SkiaSharp`, `Gufel.QrRender.MagickNet`, and `Gufel.QrRender.Inkscape` (or `Gufel.QrRender*`) and allow publishing both new packages and new versions of existing packages
 3. Add the repository secret used by the workflow:
    - **Name:** `NUGET_USER`
    - **Value:** your nuget.org username / profile name (not your email); for this repository that is `mahdiit`
@@ -65,7 +65,13 @@ If one destination fails after another has succeeded, fix the cause and re-run t
 dotnet add package Gufel.QrRender
 ```
 
-`Gufel.QrRender.Models` is pulled in automatically as a dependency.
+`Gufel.QrRender.Models` is pulled in automatically as a dependency. Install the optional converter packages separately when PNG/PDF export or raster logo loading is needed:
+
+```sh
+dotnet add package Gufel.QrRender.SkiaSharp
+dotnet add package Gufel.QrRender.MagickNet
+dotnet add package Gufel.QrRender.Inkscape
+```
 
 ### GitHub Packages (NuGet)
 

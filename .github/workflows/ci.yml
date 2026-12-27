@@ -112,7 +112,10 @@ jobs:
             global.json \
             Gufel.QrRender.Api \
             Gufel.QrRender.Models \
-            Gufel.QrRender.Providers; then
+            Gufel.QrRender.Providers \
+            Gufel.QrRender.Inkscape \
+            Gufel.QrRender.MagickNet \
+            Gufel.QrRender.SkiaSharp; then
             echo "No Docker-related changes; skipping container build."
             echo "run=false" >> "${GITHUB_OUTPUT}"
           else

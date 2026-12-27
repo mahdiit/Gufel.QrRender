@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<TargetFramework>net10.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+
+		<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
+
+		<PackageId>Gufel.QrRender.Inkscape</PackageId>
+		<Title>Gufel.QrRender Inkscape CLI Exporter</Title>
+		<Description>Optional Inkscape CLI SVG to PNG and PDF exporter for Gufel.QrRender.</Description>
+		<PackageTags>qrcoder,qr-code,svg,png,pdf,inkscape,qrcode</PackageTags>
+		<PackageProjectUrl>https://github.com/mahdiit/Gufel.QrRender</PackageProjectUrl>
+		<Copyright>Mehdi Yousefi</Copyright>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="CliWrap" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Gufel.QrRender.Providers\Gufel.QrRender.Providers.csproj" />
+	</ItemGroup>
+
+</Project>
