@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Globalization;
 using Gufel.QrRender.Models.Storage;
 using Gufel.QrRender.Providers;
 using Gufel.QrRender.Providers.Export.Inkscape;
@@ -11,7 +12,7 @@ using QRCoder;
 
 namespace Gufel.QrRender.SampleConsoleApp
 {
-    internal class Program
+    internal sealed class Program
     {
         static async Task Main(string[] args)
         {
@@ -51,21 +52,21 @@ namespace Gufel.QrRender.SampleConsoleApp
                 Console.WriteLine("#Inkscape");
                 inkscape.InputFile(svgPath);
                 await inkscape.Execute();
-                Console.WriteLine(timer.Elapsed.ToString("G"));
+                Console.WriteLine(timer.Elapsed.ToString("G", CultureInfo.InvariantCulture));
                 timer.Restart();
                 Console.WriteLine();
 
                 Console.WriteLine("#Skia");
                 SkiaSharpExport.SvgToPdf(svgPath, svgPath + "-skia.pdf");
                 SkiaSharpExport.SvgToPng(svgPath, svgPath + "-skia.png");
-                Console.WriteLine(timer.Elapsed.ToString("G"));
+                Console.WriteLine(timer.Elapsed.ToString("G", CultureInfo.InvariantCulture));
                 timer.Restart();
                 Console.WriteLine();
 
                 Console.WriteLine("#Magick");
                 MagickNetExport.SvgToPdf(svgPath, svgPath + "-magick.pdf");
                 MagickNetExport.SvgToPng(svgPath, svgPath + "-magick.png");
-                Console.WriteLine(timer.Elapsed.ToString("G"));
+                Console.WriteLine(timer.Elapsed.ToString("G", CultureInfo.InvariantCulture));
                 timer.Restart();
                 Console.WriteLine();
             }

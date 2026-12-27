@@ -183,6 +183,75 @@ public class SvgQrCodeTests
         Assert.Equal(zeroBounds, commaBounds);
     }
 
+    [Fact]
+    public void RasterLogoWithoutDimensionsUsesCenteredLogoBox()
+    {
+        const int boxSize = 129;
+        var option = new QrRenderOption(boxSize)
+        {
+            Logo = new QrLogo
+            {
+                Data = "data:image/png;base64,AAAA",
+                IsSvg = false,
+                LogoSize = SizeF.Empty
+            }
+        };
+
+        var root = XElement.Parse(Render(option).SvgContent);
+        var image = Assert.Single(root.Descendants(Svg + "image"));
+        const double expectedLogoBoxSize = boxSize * 0.20;
+        const double expectedPosition = (boxSize - expectedLogoBoxSize) / 2;
+
+        Assert.Equal(FormattableString.Invariant($"translate({expectedPosition},{expectedPosition})"),
+            (string?)image.Parent!.Attribute("transform"));
+        Assert.Equal(expectedLogoBoxSize, (double)image.Attribute("width")!, 10);
+        Assert.Equal(expectedLogoBoxSize, (double)image.Attribute("height")!, 10);
+    }
+
+    [Fact]
+    public void ReusableBodyGraphicWithTopLeftTransformIsApplied()
+    {
+        LicenseManager.SetLicense(LicenseType.OpenSource);
+        var bodyGraphics = Enumerable.Range(0, 16)
+            .Select(bits => new GraphicDataItem
+            {
+                GraphicTypeCode = (byte)QrGraphicType.Body,
+                GraphicID = $"50-{Convert.ToString(bits, 2).PadLeft(4, '0')}",
+                GraphicData = "<rect width='100' height='100' />",
+                GraphicSize = 100,
+                TopLeft = "rotate(90 50 50)"
+            });
+        var eyeGraphics = new[]
+        {
+            new GraphicDataItem
+            {
+                GraphicTypeCode = (byte)QrGraphicType.Frame,
+                GraphicID = "0",
+                GraphicData = "<rect width='100' height='100' />",
+                GraphicSize = 100
+            },
+            new GraphicDataItem
+            {
+                GraphicTypeCode = (byte)QrGraphicType.Ball,
+                GraphicID = "0",
+                GraphicData = "<rect width='100' height='100' />",
+                GraphicSize = 100
+            }
+        };
+        var graphics = Enumerable.Concat(eyeGraphics, bodyGraphics).ToArray();
+        var repository = new StaticResourceRepository(
+            new LogoLoader(new StaticLogoRepository()), graphics, []);
+        using var data = QRCodeGenerator.GenerateQrCode(Payload, QRCodeGenerator.ECCLevel.M);
+        using var renderer = new SvgQrCode(repository);
+        renderer.SetQRCodeData(data);
+
+        var svg = renderer.GetGraphic(new QrRenderOption(129) { Body = 50 }).SvgContent;
+
+        Assert.Contains("<g id=\"qrbody-", svg);
+        Assert.Contains("transform=\"rotate(90 50 50)\"", svg);
+        Assert.Contains("<use xlink:href=\"#qrbody-", svg);
+    }
+
     private static string RenderSvgLogo(string svgContent)
     {
         var loader = new LogoLoader(new SvgContentRepository(svgContent));

@@ -16,6 +16,9 @@ public sealed class SvgQrCode : AbstractQRCode, IDisposable
     private const string RadialGradientSvg = "<defs><radialGradient id=\"grad-{2}\"><stop offset=\"5%\" stop-color=\"{0}\"{3} /><stop offset=\"95%\" stop-color=\"{1}\"{4} /></radialGradient>";
     private const string GradientMaskPixel = "<rect x=\"0\" y=\"0\" width=\"{0}\" height=\"{1}\" fill=\"url(#grad-{2})\" mask=\"url(#gmask-{2})\" />";
     private const double LogoBoxRatio = 0.20;
+    private static readonly CompositeFormat LogoHolderFormat = CompositeFormat.Parse(LogoHolder);
+    private static readonly CompositeFormat GradientMaskPixelFormat = CompositeFormat.Parse(GradientMaskPixel);
+    private static readonly CompositeFormat GraphicRotateColorFormat = CompositeFormat.Parse(GraphicRotateColor);
 
     private readonly IResourceRepository _storage;
 
@@ -129,7 +132,7 @@ public sealed class SvgQrCode : AbstractQRCode, IDisposable
         if (gradientMask != null)
         {
             svgFile.AppendLine("</mask></defs>");
-            svgFile.AppendLine(string.Format(CultureInfo.InvariantCulture, GradientMaskPixel, boxSize, boxSize, renderId));
+            svgFile.AppendLine(string.Format(CultureInfo.InvariantCulture, GradientMaskPixelFormat, boxSize, boxSize, renderId));
         }
 
         CreateLogo(option, svgFile, renderId);
@@ -170,7 +173,7 @@ public sealed class SvgQrCode : AbstractQRCode, IDisposable
         var x = (option.BoxSize - logoWidth) / 2;
         var y = (option.BoxSize - logoHeight) / 2;
 
-        svgFile.AppendLine(string.Format(CultureInfo.InvariantCulture, LogoHolder, x, y, logoWidth, logoHeight, logo.Data, renderId));
+        svgFile.AppendLine(string.Format(CultureInfo.InvariantCulture, LogoHolderFormat, x, y, logoWidth, logoHeight, logo.Data, renderId));
     }
 
     private string CreateReusablePixel(
@@ -227,7 +230,7 @@ public sealed class SvgQrCode : AbstractQRCode, IDisposable
     private void CreatePixel(QrRenderOption option, StringBuilder svgFile, int boxCount, double pixelsPerModule, string renderId)
     {
         var pixelColor = (option.Colors.BackgroundType == QrColorType.Solid) ? option.Colors.Body : Color.White;
-        svgFile.AppendLine($"<g id=\"PixelLayer-{renderId}\" shape-rendering=\"crispEdges\">");
+        svgFile.AppendLine(CultureInfo.InvariantCulture, $"<g id=\"PixelLayer-{renderId}\" shape-rendering=\"crispEdges\">");
 
         for (var yi = 4; yi < QrCodeData.ModuleMatrix.Count - 4; yi++)
         {
@@ -251,7 +254,7 @@ public sealed class SvgQrCode : AbstractQRCode, IDisposable
                     var graphicItem = _storage.GetGraphic(option.Body + "-" + graphicId, QrGraphicType.Body);
                     var scaleSize = pixelsPerModule / graphicItem.GraphicSize;
 
-                    var pixel = string.Format(CultureInfo.InvariantCulture, GraphicRotateColor, "", pixelColor.ToHtmlRgb(), graphicItem.GraphicData, OpacityAttribute(pixelColor, "fill-opacity"));
+                    var pixel = string.Format(CultureInfo.InvariantCulture, GraphicRotateColorFormat, "", pixelColor.ToHtmlRgb(), graphicItem.GraphicData, OpacityAttribute(pixelColor, "fill-opacity"));
                     svgFile.AppendLine(PositionGraphic(x, y, scaleSize, pixel));
                 }
             }
@@ -262,25 +265,25 @@ public sealed class SvgQrCode : AbstractQRCode, IDisposable
 
     private void CreateEyeFrame(QrRenderOption option, StringBuilder svgFile, double pixelsPerModule, int boxSize, string renderId)
     {
-        svgFile.AppendLine($"<g id=\"EyeFrames-{renderId}\">");
+        svgFile.AppendLine(CultureInfo.InvariantCulture, $"<g id=\"EyeFrames-{renderId}\">");
         var eyeFrameSize = 7 * pixelsPerModule;
 
-        var graphicItem = _storage.GetGraphic(option.Eyes.UpperLeft.Frame.ToString(), QrGraphicType.Frame);
+        var graphicItem = _storage.GetGraphic(option.Eyes.UpperLeft.Frame.ToString(CultureInfo.InvariantCulture), QrGraphicType.Frame);
 
         var eyeFrameColor = option.Colors.BackgroundType != QrColorType.Solid && option.Eyes.HasGradient ? Color.White : option.Eyes.UpperLeft.FrameColor;
-        var frame = string.Format(CultureInfo.InvariantCulture, GraphicRotateColor, graphicItem.TopLeft, eyeFrameColor.ToHtmlRgb(), graphicItem.GraphicData, OpacityAttribute(eyeFrameColor, "fill-opacity"));
+        var frame = string.Format(CultureInfo.InvariantCulture, GraphicRotateColorFormat, graphicItem.TopLeft, eyeFrameColor.ToHtmlRgb(), graphicItem.GraphicData, OpacityAttribute(eyeFrameColor, "fill-opacity"));
         svgFile.AppendLine(PositionGraphic(0, 0, eyeFrameSize / graphicItem.GraphicSize, frame));
 
         //top right
-        graphicItem = _storage.GetGraphic(option.Eyes.UpperRight.Frame.ToString(), QrGraphicType.Frame);
+        graphicItem = _storage.GetGraphic(option.Eyes.UpperRight.Frame.ToString(CultureInfo.InvariantCulture), QrGraphicType.Frame);
         eyeFrameColor = option.Colors.BackgroundType != QrColorType.Solid && option.Eyes.HasGradient ? Color.White : option.Eyes.UpperRight.FrameColor;
-        frame = string.Format(CultureInfo.InvariantCulture, GraphicRotateColor, graphicItem.TopRight, eyeFrameColor.ToHtmlRgb(), graphicItem.GraphicData, OpacityAttribute(eyeFrameColor, "fill-opacity"));
+        frame = string.Format(CultureInfo.InvariantCulture, GraphicRotateColorFormat, graphicItem.TopRight, eyeFrameColor.ToHtmlRgb(), graphicItem.GraphicData, OpacityAttribute(eyeFrameColor, "fill-opacity"));
         svgFile.AppendLine(PositionGraphic(boxSize - eyeFrameSize, 0, eyeFrameSize / graphicItem.GraphicSize, frame));
 
         //bottom left
-        graphicItem = _storage.GetGraphic(option.Eyes.LowerLeft.Frame.ToString(), QrGraphicType.Frame);
+        graphicItem = _storage.GetGraphic(option.Eyes.LowerLeft.Frame.ToString(CultureInfo.InvariantCulture), QrGraphicType.Frame);
         eyeFrameColor = option.Colors.BackgroundType != QrColorType.Solid && option.Eyes.HasGradient ? Color.White : option.Eyes.LowerLeft.FrameColor;
-        frame = string.Format(CultureInfo.InvariantCulture, GraphicRotateColor, graphicItem.BottomLeft, eyeFrameColor.ToHtmlRgb(), graphicItem.GraphicData, OpacityAttribute(eyeFrameColor, "fill-opacity"));
+        frame = string.Format(CultureInfo.InvariantCulture, GraphicRotateColorFormat, graphicItem.BottomLeft, eyeFrameColor.ToHtmlRgb(), graphicItem.GraphicData, OpacityAttribute(eyeFrameColor, "fill-opacity"));
         svgFile.AppendLine(PositionGraphic(0, boxSize - eyeFrameSize, eyeFrameSize / graphicItem.GraphicSize, frame));
 
         svgFile.AppendLine("</g>");
@@ -288,25 +291,25 @@ public sealed class SvgQrCode : AbstractQRCode, IDisposable
 
     private void CreateEyeBall(QrRenderOption option, StringBuilder svgFile, double pixelsPerModule, int boxCount, string renderId)
     {
-        svgFile.AppendLine($"<g id=\"EyeBall-{renderId}\">");
+        svgFile.AppendLine(CultureInfo.InvariantCulture, $"<g id=\"EyeBall-{renderId}\">");
         var ballSize = 3 * pixelsPerModule;
         var near = 2 * pixelsPerModule;
         var far = (boxCount - 5) * pixelsPerModule;
 
-        var graphicItem = _storage.GetGraphic(option.Eyes.UpperLeft.Ball.ToString(), QrGraphicType.Ball);
+        var graphicItem = _storage.GetGraphic(option.Eyes.UpperLeft.Ball.ToString(CultureInfo.InvariantCulture), QrGraphicType.Ball);
 
         var eyeFrameColor = option.Colors.BackgroundType != QrColorType.Solid && option.Eyes.HasGradient ? Color.White : option.Eyes.UpperLeft.BallColor;
-        var frame = string.Format(CultureInfo.InvariantCulture, GraphicRotateColor, graphicItem.TopLeft, eyeFrameColor.ToHtmlRgb(), graphicItem.GraphicData, OpacityAttribute(eyeFrameColor, "fill-opacity"));
+        var frame = string.Format(CultureInfo.InvariantCulture, GraphicRotateColorFormat, graphicItem.TopLeft, eyeFrameColor.ToHtmlRgb(), graphicItem.GraphicData, OpacityAttribute(eyeFrameColor, "fill-opacity"));
         svgFile.AppendLine(PositionGraphic(near, near, ballSize / graphicItem.GraphicSize, frame));
 
-        graphicItem = _storage.GetGraphic(option.Eyes.UpperRight.Ball.ToString(), QrGraphicType.Ball);
+        graphicItem = _storage.GetGraphic(option.Eyes.UpperRight.Ball.ToString(CultureInfo.InvariantCulture), QrGraphicType.Ball);
         eyeFrameColor = option.Colors.BackgroundType != QrColorType.Solid && option.Eyes.HasGradient ? Color.White : option.Eyes.UpperRight.BallColor;
-        frame = string.Format(CultureInfo.InvariantCulture, GraphicRotateColor, graphicItem.TopRight, eyeFrameColor.ToHtmlRgb(), graphicItem.GraphicData, OpacityAttribute(eyeFrameColor, "fill-opacity"));
+        frame = string.Format(CultureInfo.InvariantCulture, GraphicRotateColorFormat, graphicItem.TopRight, eyeFrameColor.ToHtmlRgb(), graphicItem.GraphicData, OpacityAttribute(eyeFrameColor, "fill-opacity"));
         svgFile.AppendLine(PositionGraphic(far, near, ballSize / graphicItem.GraphicSize, frame));
 
-        graphicItem = _storage.GetGraphic(option.Eyes.LowerLeft.Ball.ToString(), QrGraphicType.Ball);
+        graphicItem = _storage.GetGraphic(option.Eyes.LowerLeft.Ball.ToString(CultureInfo.InvariantCulture), QrGraphicType.Ball);
         eyeFrameColor = option.Colors.BackgroundType != QrColorType.Solid && option.Eyes.HasGradient ? Color.White : option.Eyes.LowerLeft.BallColor;
-        frame = string.Format(CultureInfo.InvariantCulture, GraphicRotateColor, graphicItem.BottomLeft, eyeFrameColor.ToHtmlRgb(), graphicItem.GraphicData, OpacityAttribute(eyeFrameColor, "fill-opacity"));
+        frame = string.Format(CultureInfo.InvariantCulture, GraphicRotateColorFormat, graphicItem.BottomLeft, eyeFrameColor.ToHtmlRgb(), graphicItem.GraphicData, OpacityAttribute(eyeFrameColor, "fill-opacity"));
         svgFile.AppendLine(PositionGraphic(near, far, ballSize / graphicItem.GraphicSize, frame));
 
         svgFile.AppendLine("</g>");

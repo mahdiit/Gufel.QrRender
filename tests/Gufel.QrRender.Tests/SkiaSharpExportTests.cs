@@ -140,6 +140,82 @@ public class SkiaSharpExportTests
         Assert.Equal(0, pdf.Length);
     }
 
+    [Theory]
+    [InlineData("<svg xmlns='http://www.w3.org/2000/svg' />")]
+    [InlineData("<svg xmlns='http://www.w3.org/2000/svg' width='0' height='0' />")]
+    public void SvgToPngStreamWithoutSourceNameReportsDefaultStreamName(string svgContent)
+    {
+        using var svg = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(svgContent));
+        using var png = new MemoryStream();
+
+        var error = Assert.Throws<InvalidDataException>(() => SkiaSharpExport.SvgToPng(svg, png));
+
+        Assert.Contains("SVG stream", error.Message);
+        Assert.Equal(0, png.Length);
+    }
+
+    [Theory]
+    [InlineData("<svg xmlns='http://www.w3.org/2000/svg' width='100%' height='100%' viewBox='0 0 16 16'><rect width='16' height='16' fill='#ff0000'/></svg>")]
+    [InlineData("<svg xmlns='http://www.w3.org/2000/svg' width='16px' height='16px' viewBox='0 0 16 16'><rect width='16' height='16' fill='#ff0000'/></svg>")]
+    public void SvgToPngAcceptsPercentageDimensionsResolvedFromViewBox(string svgContent)
+    {
+        using var svg = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(svgContent));
+        using var png = new MemoryStream();
+
+        SkiaSharpExport.SvgToPng(svg, png);
+
+        Assert.True(png.Length > 0);
+        png.Position = 0;
+        using var bitmap = SKBitmap.Decode(png);
+        Assert.NotNull(bitmap);
+        Assert.True(bitmap.Width > 0);
+        Assert.True(bitmap.Height > 0);
+    }
+
+    [Fact]
+    public void SvgToPngRejectsPercentageDimensionsWithoutViewBox()
+    {
+        using var svg = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(
+            "<svg xmlns='http://www.w3.org/2000/svg' width='100%' height='100%'><rect width='16' height='16'/></svg>"));
+        using var png = new MemoryStream();
+
+        var error = Assert.Throws<InvalidDataException>(
+            () => SkiaSharpExport.SvgToPng(svg, png, "inline-invalid.svg"));
+
+        Assert.Contains("inline-invalid.svg", error.Message);
+        Assert.Equal(0, png.Length);
+    }
+
+    [Theory]
+    [InlineData("<svg xmlns='http://www.w3.org/2000/svg' width='-16' height='16'><rect width='16' height='16'/></svg>")]
+    [InlineData("<svg xmlns='http://www.w3.org/2000/svg' width='16' height='-16'><rect width='16' height='16'/></svg>")]
+    [InlineData("<svg xmlns='http://www.w3.org/2000/svg' width='1e39' height='16'><rect width='16' height='16'/></svg>")]
+    public void SvgToPngRejectsNegativeOrNonFiniteDimensions(string svgContent)
+    {
+        using var svg = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(svgContent));
+        using var png = new MemoryStream();
+
+        var error = Assert.Throws<InvalidDataException>(
+            () => SkiaSharpExport.SvgToPng(svg, png, "inline-invalid.svg"));
+
+        Assert.Contains("inline-invalid.svg", error.Message);
+        Assert.Equal(0, png.Length);
+    }
+
+    [Fact]
+    public void SvgToPngStreamRejectsDimensionsAboveSupportedRange()
+    {
+        using var svg = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(
+            "<svg xmlns='http://www.w3.org/2000/svg' width='3000000000' height='16'><rect width='16' height='16'/></svg>"));
+        using var png = new MemoryStream();
+
+        var error = Assert.Throws<InvalidDataException>(
+            () => SkiaSharpExport.SvgToPng(svg, png, "huge.svg"));
+
+        Assert.Contains("huge.svg", error.Message);
+        Assert.Equal(0, png.Length);
+    }
+
     private sealed class TempDirectory : IDisposable
     {
         private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("qrrender-skia-");

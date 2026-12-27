@@ -150,7 +150,7 @@ public class QuietZoneTests
     {
         var option = new QrRenderOption(128);
 
-        Assert.Throws<ArgumentOutOfRangeException>("moduleCount", () => option.ResolveQuietZone(moduleCount));
+        Assert.Throws<ArgumentOutOfRangeException>(nameof(moduleCount), () => option.ResolveQuietZone(moduleCount));
     }
 
     [Fact]

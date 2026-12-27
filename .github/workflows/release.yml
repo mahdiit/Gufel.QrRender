@@ -52,7 +52,11 @@ jobs:
         run: dotnet build Gufel.QrRender.slnx -c Release --no-restore
 
       - name: Test
-        run: dotnet test --solution Gufel.QrRender.slnx -c Release --no-build
+        run: dotnet test --solution Gufel.QrRender.slnx -c Release --no-build -- --coverage --coverage-output-format cobertura --coverage-settings coverage.runsettings
+
+      - name: Check coverage thresholds
+        shell: pwsh
+        run: ./eng/Check-Coverage.ps1 -ReportPath TestResults -MinLineCoverage 90 -MinBranchCoverage 90
 
   publish-nuget:
     name: Publish NuGet packages

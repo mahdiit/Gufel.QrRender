@@ -7,13 +7,16 @@ namespace Gufel.QrRender.Tests;
 
 public class PackageSplitTests
 {
+    private static readonly string[] CorePackageDependencies =
+        ["Gufel.EcdKey", "Gufel.QrRender.Models", "QRCoder"];
+
     [Fact]
     public void CorePackageDependenciesContainOnlySvgRenderingRequirements()
     {
         var dependencies = ReadDependencyIds(PackagePath("Gufel.QrRender.Providers", "Gufel.QrRender"));
 
         Assert.Equal(
-            new[] { "Gufel.EcdKey", "Gufel.QrRender.Models", "QRCoder" },
+            CorePackageDependencies,
             dependencies.OrderBy(id => id, StringComparer.Ordinal));
         Assert.DoesNotContain(dependencies, id =>
             id.Contains("Skia", StringComparison.OrdinalIgnoreCase)
@@ -36,7 +39,7 @@ public class PackageSplitTests
             Assert.Contains(converterId, dependencies);
     }
 
-    private static IReadOnlyList<string> ReadDependencyIds(string nupkgPath)
+    private static string[] ReadDependencyIds(string nupkgPath)
     {
         using var archive = ZipFile.OpenRead(nupkgPath);
         var nuspec = archive.Entries.Single(entry =>

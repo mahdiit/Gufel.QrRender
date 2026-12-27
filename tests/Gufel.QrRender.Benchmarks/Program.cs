@@ -214,7 +214,7 @@ internal static class Program
 
     private static (string Svg, int BoxSize) RenderExportSvg(
         StaticResourceRepository repository,
-        ILogoLoader logoLoader,
+        LogoLoader logoLoader,
         ExportScenario scenario)
     {
         var option = new QrRenderOption(scenario.BoxSize) { Body = scenario.Body };
@@ -360,7 +360,7 @@ internal static class Program
             box = "unknown";
         }
 
-        var images = Regex.Matches(searchableText, @"/Subtype\s*/Image").Count;
+        var images = Regex.Count(searchableText, @"/Subtype\s*/Image");
         return (box, images, pdf.Length);
     }
 

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Gufel.QrRender.Models;
 using Gufel.QrRender.Models.Storage.Model;
 using Gufel.QrRender.Providers;
@@ -24,8 +25,8 @@ public class DesignCatalogTests
         Assert.Contains(repository.Templates, template => template.Code == 6 && template.Name == "Youtube");
         Assert.Equal(new TemplateCatalogItem(29, "Ember"), repository.Templates[^1]);
 
-        Assert.Equal(Enumerable.Range(0, 25).Select(i => i.ToString()), repository.GetGraphicIds(QrGraphicType.Frame));
-        Assert.Equal(Enumerable.Range(0, 28).Select(i => i.ToString()), repository.GetGraphicIds(QrGraphicType.Ball));
+        Assert.Equal(Enumerable.Range(0, 25).Select(i => i.ToString(CultureInfo.InvariantCulture)), repository.GetGraphicIds(QrGraphicType.Frame));
+        Assert.Equal(Enumerable.Range(0, 28).Select(i => i.ToString(CultureInfo.InvariantCulture)), repository.GetGraphicIds(QrGraphicType.Ball));
         Assert.Equal(336, repository.GetGraphicIds(QrGraphicType.Body).Count);
         Assert.Equal(389, repository.Graphics.Count);
         Assert.Contains(repository.Graphics,
@@ -181,7 +182,7 @@ public class DesignCatalogTests
         var jsonError = Assert.Throws<NotSupportedException>(() =>
             DesignPack.FromJson("""{ "Version": 99 }"""));
         Assert.Contains("99", jsonError.Message);
-        Assert.Contains(DesignPack.CurrentVersion.ToString(), jsonError.Message);
+        Assert.Contains(DesignPack.CurrentVersion.ToString(CultureInfo.InvariantCulture), jsonError.Message);
         Assert.Contains("not supported", jsonError.Message, StringComparison.OrdinalIgnoreCase);
 
         var unsupportedPack = new DesignPack
@@ -192,7 +193,7 @@ public class DesignCatalogTests
         var repositoryError = Assert.Throws<NotSupportedException>(() =>
             new StaticResourceRepository(new LogoLoader(new StaticLogoRepository()), unsupportedPack));
         Assert.Contains("99", repositoryError.Message);
-        Assert.Contains(DesignPack.CurrentVersion.ToString(), repositoryError.Message);
+        Assert.Contains(DesignPack.CurrentVersion.ToString(CultureInfo.InvariantCulture), repositoryError.Message);
         Assert.Contains("not supported", repositoryError.Message, StringComparison.OrdinalIgnoreCase);
 
         LicenseManager.SetLicense(LicenseType.OpenSource);
@@ -214,6 +215,89 @@ public class DesignCatalogTests
         var error = Assert.Throws<InvalidDataException>(() => DesignPack.FromJson("{ not json"));
 
         Assert.Contains("Design pack JSON", error.Message);
+    }
+
+    [Fact]
+    public void DesignPackWithEmptyOrNullJsonIsRejected()
+    {
+        var emptyError = Assert.Throws<ArgumentException>(() => DesignPack.FromJson("  "));
+        Assert.Contains("must not be empty", emptyError.Message);
+
+        var nullError = Assert.Throws<InvalidDataException>(() => DesignPack.FromJson("null"));
+        Assert.Contains("design pack object", nullError.Message);
+    }
+
+    [Fact]
+    public void DesignPackNullCollectionsAreTreatedAsEmpty()
+    {
+        var pack = new DesignPack
+        {
+            Templates = null!,
+            Graphics = null!
+        };
+
+        Assert.Empty(pack.Templates);
+        Assert.Empty(pack.Graphics);
+    }
+
+    [Fact]
+    public void DesignPackWithNonPositiveTemplateCodeIsRejected()
+    {
+        var pack = new DesignPack
+        {
+            Version = DesignPack.CurrentVersion,
+            Templates = [new TemplateDataItem { Code = 0, Name = "Zero" }]
+        };
+
+        var error = Assert.Throws<InvalidDataException>(() =>
+            new StaticResourceRepository(new LogoLoader(new StaticLogoRepository()), pack));
+
+        Assert.Contains("greater than zero", error.Message);
+        Assert.Contains("0", error.Message);
+    }
+
+    [Fact]
+    public void DesignPackWithNonNumericGraphicIdIsSortedAfterNumericIds()
+    {
+        var pack = new DesignPack
+        {
+            Version = DesignPack.CurrentVersion,
+            Graphics =
+            [
+                new GraphicDataItem
+                {
+                    GraphicID = "custom",
+                    GraphicTypeCode = (byte)QrGraphicType.Frame,
+                    GraphicData = "<rect x=\"15\" y=\"15\" width=\"70\" height=\"70\" />",
+                    GraphicSize = 100
+                }
+            ]
+        };
+        var repository = new StaticResourceRepository(new LogoLoader(new StaticLogoRepository()), pack);
+
+        var frameIds = repository.GetGraphicIds(QrGraphicType.Frame);
+
+        Assert.Equal("custom", frameIds[^1]);
+        Assert.True(repository.ContainsGraphic("custom", QrGraphicType.Frame));
+    }
+
+    [Fact]
+    public void UnsupportedGraphicTypeIsRejectedByCatalog()
+    {
+        var repository = CreateBuiltInRepository();
+
+        var error = Assert.Throws<ArgumentOutOfRangeException>(
+            () => repository.GetGraphicIds((QrGraphicType)99));
+
+        Assert.Contains("99", error.Message);
+    }
+
+    [Fact]
+    public void NullGraphicIdIsNotContainedInCatalog()
+    {
+        var repository = CreateBuiltInRepository();
+
+        Assert.False(repository.ContainsGraphic(null!, QrGraphicType.Frame));
     }
 
     private static StaticResourceRepository CreateBuiltInRepository()

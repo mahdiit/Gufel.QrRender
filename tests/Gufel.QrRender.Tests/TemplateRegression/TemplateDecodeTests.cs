@@ -7,6 +7,8 @@ namespace Gufel.QrRender.Tests.TemplateRegression;
 [Trait(TemplateRegressionSupport.TraitCategoryName, TemplateRegressionSupport.TraitCategoryValue)]
 public class TemplateDecodeTests
 {
+    private static readonly int[] ExpectedBoxSizes = [200, 560];
+
     public static IEnumerable<object[]> DecodeCases
         => TemplateRegressionSupport.GetDecodeCases()
             .Select(testCase => new object[] { testCase.TemplateId, testCase.PayloadCase, testCase.BoxSize });
@@ -19,7 +21,7 @@ public class TemplateDecodeTests
 
         Assert.Equal(29, repository.Templates.Count);
         Assert.Equal(3, TemplateRegressionSupport.PayloadCases.Count);
-        Assert.Equal(new[] { 200, 560 }, TemplateRegressionSupport.BoxSizes);
+        Assert.Equal(ExpectedBoxSizes, TemplateRegressionSupport.BoxSizes);
         Assert.Equal(
             repository.Templates.Select(template => template.Code).OrderBy(code => code),
             cases.Select(testCase => testCase.TemplateId).Distinct().OrderBy(code => code));

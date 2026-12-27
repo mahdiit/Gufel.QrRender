@@ -49,4 +49,18 @@ public class StaticLogoRepositoryTests
 
         Assert.Contains(name, error.Message, StringComparison.Ordinal);
     }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData(".svg")]
+    [InlineData("/logos/")]
+    public void EmptyOrIncompleteLogoNameIsRejected(string name)
+    {
+        var repository = new StaticLogoRepository();
+
+        Assert.Throws<KeyNotFoundException>(() => repository.Load(name));
+        Assert.False(StaticLogoRepository.TryGetEmbeddedContent(name, out var content));
+        Assert.Empty(content);
+    }
 }

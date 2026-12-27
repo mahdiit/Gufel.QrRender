@@ -15,6 +15,7 @@
 		<PackageProjectUrl>https://github.com/mahdiit/Gufel.QrRender</PackageProjectUrl>
 		<PackageReleaseNotes>Requires .NET 10. SVG rendering is now separated from optional SkiaSharp, Magick.NET, and Inkscape converter packages (#39).</PackageReleaseNotes>
 		<Copyright>Mehdi Yousefi</Copyright>
+		<NeutralLanguage>en</NeutralLanguage>
 	</PropertyGroup>
 
 	<ItemGroup>

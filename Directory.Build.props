@@ -1,12 +1,20 @@
 <Project>
   <PropertyGroup>
-    <Version>2.1.1</Version>
+    <Version>2.1.2</Version>
     <Authors>mahdiit</Authors>
     <RepositoryUrl>https://github.com/mahdiit/Gufel.QrRender</RepositoryUrl>
     <PackageLicenseFile>License.md</PackageLicenseFile>
     <PackageRequireLicenseAcceptance>true</PackageRequireLicenseAcceptance>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <ErrorLog Condition="'$(GITHUB_ACTIONS)' == 'true'">$(MSBuildThisFileDirectory)artifacts/analyzers/$(MSBuildProjectName).sarif</ErrorLog>
   </PropertyGroup>
+
+  <Target Name="CreateAnalyzerLogDirectory" BeforeTargets="CoreCompile" Condition="'$(ErrorLog)' != '' and '$(GITHUB_ACTIONS)' == 'true'">
+    <MakeDir Directories="$(MSBuildThisFileDirectory)artifacts/analyzers" />
+  </Target>
 
   <ItemGroup>
     <None Include="$(MSBuildThisFileDirectory)License.md" Pack="true" PackagePath="/" />

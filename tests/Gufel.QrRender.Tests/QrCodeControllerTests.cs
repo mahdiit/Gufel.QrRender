@@ -186,6 +186,82 @@ public class QrCodeControllerTests
         Assert.Contains(expectedId, problem.Errors[errorKey][0]);
     }
 
+    [Fact]
+    public async Task MissingOptionFailsValidation()
+    {
+        LicenseManager.SetLicense(LicenseType.OpenSource);
+        var controller = CreateController(CreateRepository());
+        var request = CreateRequest() with { Option = null! };
+
+        var result = await controller.GetByOption(request);
+
+        var badRequest = Assert.IsType<BadRequestObjectResult>(result);
+        var problem = Assert.IsType<ValidationProblemDetails>(badRequest.Value);
+        Assert.True(problem.Errors.ContainsKey("Option"));
+        Assert.Contains("required", problem.Errors["Option"][0], StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task OptionGradientIsMappedToRenderedSvg()
+    {
+        LicenseManager.SetLicense(LicenseType.OpenSource);
+        var controller = CreateController(CreateRepository());
+        var request = CreateRequest(backgroundType: QrColorType.LinearGradient, gradient: "#FF0000");
+
+        var result = await controller.GetByOption(request);
+
+        var file = Assert.IsType<FileContentResult>(result);
+        var svg = System.Text.Encoding.UTF8.GetString(file.FileContents);
+        Assert.Contains("<linearGradient", svg);
+        Assert.Contains("rgb(255, 0, 0)", svg);
+    }
+
+    [Theory]
+    [InlineData(UiExportType.Png)]
+    [InlineData(UiExportType.Pdf)]
+    public async Task InkscapeServiceWithoutConfiguredPathReturnsNotFound(UiExportType exportType)
+    {
+        LicenseManager.SetLicense(LicenseType.OpenSource);
+        var controller = CreateController(CreateRepository());
+        var request = CreateRequest(exportType: exportType, serviceType: UiServiceType.Inkscape);
+
+        var result = await controller.GetByOption(request);
+
+        var notFound = Assert.IsType<NotFoundObjectResult>(result);
+        Assert.Contains("INKSCAPE_PATH", notFound.Value?.ToString() ?? string.Empty);
+    }
+
+    [Theory]
+    [InlineData(UiExportType.Png)]
+    [InlineData(UiExportType.Pdf)]
+    public async Task ConfiguredInkscapeServiceInvokesExecutable(UiExportType exportType)
+    {
+        LicenseManager.SetLicense(LicenseType.OpenSource);
+        var missingExecutable = Path.Combine(Path.GetTempPath(), $"missing-inkscape-{Guid.NewGuid():N}");
+        var configuration = new ConfigurationManager
+        {
+            ["INKSCAPE_PATH"] = missingExecutable
+        };
+        var repository = CreateRepository();
+        var controller = new QrCodeController(configuration, repository, repository)
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
+        var request = CreateRequest(exportType: exportType, serviceType: UiServiceType.Inkscape);
+
+        await Assert.ThrowsAnyAsync<Exception>(() => controller.GetByOption(request));
+    }
+
+    [Fact]
+    public async Task UnknownServiceTypeIsRejected()
+    {
+        LicenseManager.SetLicense(LicenseType.OpenSource);
+        var controller = CreateController(CreateRepository());
+        var request = CreateRequest(exportType: UiExportType.Png, serviceType: (UiServiceType)999);
+
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => controller.GetByOption(request));
+    }
+
     [Theory]
     [InlineData(null, null)]
     [InlineData(null, 6)]
@@ -230,7 +306,8 @@ public class QrCodeControllerTests
 
     private static QrRenderByOption CreateRequest(
         byte body = 0, byte frame = 0, byte ball = 0, int? quietZone = null, int? quietZoneModules = null,
-        UiExportType exportType = UiExportType.Svg, UiServiceType? serviceType = UiServiceType.MagicNet)
+        UiExportType exportType = UiExportType.Svg, UiServiceType? serviceType = UiServiceType.MagicNet,
+        QrColorType backgroundType = QrColorType.Solid, string? gradient = null)
     {
         QrEyeViewModel Eye() => new()
         {
@@ -262,7 +339,8 @@ public class QrCodeControllerTests
                 {
                     Body = "#000000",
                     Background = "#FFFFFF",
-                    BackgroundType = QrColorType.Solid
+                    BackgroundType = backgroundType,
+                    Gradient = gradient
                 }
             }
         };

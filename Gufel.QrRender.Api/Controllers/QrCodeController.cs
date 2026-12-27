@@ -78,7 +78,7 @@ namespace Gufel.QrRender.Api.Controllers
             return await RenderAndReturnResult(svgContent, request.ExportType, request.ServiceType);
         }
 
-        private IActionResult? ValidateOption(QrRenderOptionViewModel option)
+        private BadRequestObjectResult? ValidateOption(QrRenderOptionViewModel option)
         {
             var errors = new Dictionary<string, string[]>();
 
@@ -228,12 +228,6 @@ namespace Gufel.QrRender.Api.Controllers
                     break;
                 case UiServiceType.MagicNet:
                     MagickNetExport.SvgToPng(svgPath, exportFile);
-                    break;
-                case UiServiceType.SkiaSharp when exportType == UiExportType.Pdf:
-                    SkiaSharpExport.SvgToPdf(svgPath, exportFile);
-                    break;
-                case UiServiceType.SkiaSharp:
-                    SkiaSharpExport.SvgToPng(svgPath, exportFile);
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(serviceType), serviceType, null);
