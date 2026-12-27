@@ -43,6 +43,14 @@ jobs:
       - name: Test
         run: dotnet test --solution Gufel.QrRender.slnx -c Release --no-build -- --coverage --coverage-output-format cobertura
 
+      - name: Upload template regression failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: template-regression-artifacts
+          path: TestResults/template-regression
+          if-no-files-found: ignore
+
       - name: Generate coverage badge
         run: >
           dotnet tool run reportgenerator

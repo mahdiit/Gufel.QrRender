@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.1
+
+### Added
+
+- [#40](https://github.com/mahdiit/Gufel.QrRender/issues/40) — Added a repeatable template regression suite covering all 29 built-in templates at ECC M for a greeting, the sample GitHub URL, and 120 repeated characters at 200 and 560 px (174 decode cases), plus reviewed SkiaSharp visual baselines for corner geometry, gradients, and logos. Failures report the template ID, payload case, dimensions, and exporter and save the generated image and visual diff under `TestResults/template-regression`; existing decode failures are tracked explicitly, visual baseline updates are review-gated, and the single local/CI command is documented in [docs/template-regression-tests.md](docs/template-regression-tests.md).
+
 ## 2.1.0
 
 ### Changed
