@@ -30,7 +30,7 @@ namespace Gufel.QrRender.Api.Controllers
         public async Task<IActionResult> GetByTemplateId(
             int templateId,
             [Required] UiExportType exportType,
-            [Required] UiServiceType serviceType,
+            UiServiceType? serviceType,
             [Required] string payload,
             [Required] QRCodeGenerator.ECCLevel level)
         {
@@ -167,12 +167,16 @@ namespace Gufel.QrRender.Api.Controllers
             };
         }
 
-        private async Task<IActionResult> RenderAndReturnResult(string svgContent, UiExportType exportType, UiServiceType serviceType)
+        private async Task<IActionResult> RenderAndReturnResult(string svgContent, UiExportType exportType, UiServiceType? serviceType)
         {
             if (exportType == UiExportType.Svg)
                 return File(Encoding.UTF8.GetBytes(svgContent), "image/svg+xml", "output.svg");
 
-            if (serviceType == UiServiceType.Inkscape && configuration["INKSCAPE_PATH"] == null)
+            var effectiveService = serviceType ?? UiServiceType.SkiaSharp;
+            if (effectiveService == UiServiceType.SkiaSharp)
+                return RenderWithSkiaSharp(svgContent, exportType);
+
+            if (effectiveService == UiServiceType.Inkscape && configuration["INKSCAPE_PATH"] == null)
                 return NotFound(new { Error = "INKSCAPE_PATH variable not found" });
 
             var dir = Directory.CreateTempSubdirectory("qrrender-");
@@ -182,7 +186,7 @@ namespace Gufel.QrRender.Api.Controllers
                 var png = exportType == UiExportType.Png;
                 var exportFile = Path.ChangeExtension(svgPath, png ? ".png" : ".pdf");
                 await System.IO.File.WriteAllTextAsync(svgPath, svgContent, HttpContext.RequestAborted);
-                await ConvertSvg(svgPath, exportFile, exportType, serviceType);
+                await ConvertSvg(svgPath, exportFile, exportType, effectiveService);
                 var bytes = await System.IO.File.ReadAllBytesAsync(exportFile, HttpContext.RequestAborted);
                 return File(bytes, png ? "image/png" : "application/pdf", Path.GetFileName(exportFile));
             }
@@ -190,6 +194,21 @@ namespace Gufel.QrRender.Api.Controllers
             {
                 dir.Delete(recursive: true);
             }
+        }
+
+        private static FileContentResult RenderWithSkiaSharp(string svgContent, UiExportType exportType)
+        {
+            using var svgStream = new MemoryStream(Encoding.UTF8.GetBytes(svgContent), writable: false);
+            using var output = new MemoryStream();
+
+            if (exportType == UiExportType.Png)
+            {
+                SkiaSharpExport.SvgToPng(svgStream, output, "output.svg");
+                return new FileContentResult(output.ToArray(), "image/png") { FileDownloadName = "output.png" };
+            }
+
+            SkiaSharpExport.SvgToPdf(svgStream, output, "output.svg");
+            return new FileContentResult(output.ToArray(), "application/pdf") { FileDownloadName = "output.pdf" };
         }
 
         private async Task ConvertSvg(string svgPath, string exportFile, UiExportType exportType, UiServiceType serviceType)

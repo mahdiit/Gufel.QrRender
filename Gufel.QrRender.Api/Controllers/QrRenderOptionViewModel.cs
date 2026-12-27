@@ -15,8 +15,7 @@ namespace Gufel.QrRender.Api.Controllers
         [Required]
         public UiExportType ExportType { get; init; }
 
-        [Required]
-        public UiServiceType ServiceType { get; init; }
+        public UiServiceType? ServiceType { get; init; }
 
         [Required]
         public QRCodeGenerator.ECCLevel Level { get; init; }

@@ -31,6 +31,56 @@ public class QrCodeControllerTests
         Assert.Equal(signature, Convert.ToHexString(file.FileContents.AsSpan(0, 4)));
     }
 
+    [Theory]
+    [InlineData(UiExportType.Png, "image/png", "89504E47")]
+    [InlineData(UiExportType.Pdf, "application/pdf", "25504446")]
+    public async Task DefaultServiceTypeUsesSkiaSharpForConvertedResponses(
+        UiExportType type, string mime, string signature)
+    {
+        LicenseManager.SetLicense(LicenseType.OpenSource);
+        var controller = CreateController(CreateRepository());
+
+        var result = await controller.GetByTemplateId(1, type, null, "sample", QRCodeGenerator.ECCLevel.H);
+
+        var file = Assert.IsType<FileContentResult>(result);
+        Assert.Equal(mime, file.ContentType);
+        Assert.Equal(type == UiExportType.Png ? "output.png" : "output.pdf", file.FileDownloadName);
+        Assert.Equal(signature, Convert.ToHexString(file.FileContents.AsSpan(0, 4)));
+
+        var svgResult = await controller.GetByTemplateId(1, UiExportType.Svg, null,
+            "sample", QRCodeGenerator.ECCLevel.H);
+        var svg = System.Text.Encoding.UTF8.GetString(Assert.IsType<FileContentResult>(svgResult).FileContents);
+        using var svgStream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(svg));
+        using var output = new MemoryStream();
+
+        if (type == UiExportType.Png)
+        {
+            Gufel.QrRender.Providers.Export.Skia.SkiaSharpExport.SvgToPng(svgStream, output, "output.svg");
+            Assert.Equal(output.ToArray(), file.FileContents);
+        }
+        else
+        {
+            Gufel.QrRender.Providers.Export.Skia.SkiaSharpExport.SvgToPdf(svgStream, output, "output.svg");
+            Assert.Equal(output.ToArray(), file.FileContents);
+        }
+    }
+
+    [Theory]
+    [InlineData(UiExportType.Png, "image/png", "89504E47")]
+    [InlineData(UiExportType.Pdf, "application/pdf", "25504446")]
+    public async Task OptionEndpointDefaultsToSkiaSharpWhenServiceIsOmitted(
+        UiExportType type, string mime, string signature)
+    {
+        LicenseManager.SetLicense(LicenseType.OpenSource);
+        var controller = CreateController(CreateRepository());
+
+        var result = await controller.GetByOption(CreateRequest(exportType: type, serviceType: null));
+
+        var file = Assert.IsType<FileContentResult>(result);
+        Assert.Equal(mime, file.ContentType);
+        Assert.Equal(signature, Convert.ToHexString(file.FileContents.AsSpan(0, 4)));
+    }
+
     [Fact]
     public async Task MissingTemplateIdFailsValidationWithAvailableIds()
     {
@@ -179,7 +229,8 @@ public class QrCodeControllerTests
     }
 
     private static QrRenderByOption CreateRequest(
-        byte body = 0, byte frame = 0, byte ball = 0, int? quietZone = null, int? quietZoneModules = null)
+        byte body = 0, byte frame = 0, byte ball = 0, int? quietZone = null, int? quietZoneModules = null,
+        UiExportType exportType = UiExportType.Svg, UiServiceType? serviceType = UiServiceType.MagicNet)
     {
         QrEyeViewModel Eye() => new()
         {
@@ -192,8 +243,8 @@ public class QrCodeControllerTests
         return new QrRenderByOption
         {
             Payload = "sample",
-            ExportType = UiExportType.Svg,
-            ServiceType = UiServiceType.MagicNet,
+            ExportType = exportType,
+            ServiceType = serviceType,
             Level = QRCodeGenerator.ECCLevel.M,
             Option = new QrRenderOptionViewModel
             {
