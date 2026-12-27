@@ -1,5 +1,7 @@
 using System.Diagnostics;
+using System.Drawing;
 using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
@@ -11,6 +13,8 @@ using Gufel.QrRender.Providers.License;
 using Gufel.QrRender.Providers.Properties;
 using Gufel.QrRender.Providers.Storage;
 using QRCoder;
+using SkiaSharp;
+using Svg.Skia;
 
 namespace Gufel.QrRender.Benchmarks;
 
@@ -27,7 +31,15 @@ internal static class Program
     private static string _sink = string.Empty;
     private static object? _objectSink;
 
-    private static void Main()
+    private static void Main(string[] args)
+    {
+        if (args.Length > 0 && string.Equals(args[0], "svg-shapes", StringComparison.OrdinalIgnoreCase))
+            RunReusableShapeBenchmark();
+        else
+            RunResourceIndexBenchmark();
+    }
+
+    private static void RunResourceIndexBenchmark()
     {
         LicenseManager.SetLicense(LicenseType.OpenSource);
         var logoLoader = new LogoLoader(new StaticLogoRepository());
@@ -82,6 +94,99 @@ internal static class Program
                 iterations: iterations,
                 rounds: 7);
         }
+    }
+
+    private static void RunReusableShapeBenchmark()
+    {
+        LicenseManager.SetLicense(LicenseType.OpenSource);
+        var repository = new StaticResourceRepository(new LogoLoader(new StaticLogoRepository()));
+        var cases = new (string Name, string Payload, byte Body, QrColorType BackgroundType, bool IncludeEyes)[]
+        {
+            ("short plain", ShortPayload, 0, QrColorType.Solid, false),
+            ("short connected", ShortPayload, 6, QrColorType.Solid, false),
+            ("short gradient", ShortPayload, 6, QrColorType.LinearGradient, true),
+            ("dense plain", DensePayload, 0, QrColorType.Solid, false),
+            ("dense connected", DensePayload, 6, QrColorType.Solid, false),
+            ("dense gradient", DensePayload, 6, QrColorType.LinearGradient, true)
+        };
+
+        var rendered = new List<(string Name, string InlineSvg, string ReusableSvg)>();
+        Console.WriteLine("## SVG bytes");
+        Console.WriteLine();
+        Console.WriteLine("| Scenario | Inline bytes | Reusable bytes | Reduction |");
+        Console.WriteLine("|---|---:|---:|---:|");
+        foreach (var scenario in cases)
+        {
+            var option = new QrRenderOption(2000) { Body = scenario.Body, QuietZone = 60 };
+            option.Colors.BackgroundType = scenario.BackgroundType;
+            option.Colors.Gradient = Color.FromArgb(255, 0, 0, 255);
+            option.Eyes.HasGradient = scenario.IncludeEyes;
+            using var data = QRCodeGenerator.GenerateQrCode(scenario.Payload, QRCodeGenerator.ECCLevel.M);
+            using var inlineRenderer = new SvgQrCode(repository) { UseReusableShapeDefinitions = false };
+            inlineRenderer.SetQRCodeData(data);
+            using var reusableRenderer = new SvgQrCode(repository) { UseReusableShapeDefinitions = true };
+            reusableRenderer.SetQRCodeData(data);
+            var inlineSvg = inlineRenderer.GetGraphic(option).SvgContent;
+            var reusableSvg = reusableRenderer.GetGraphic(option).SvgContent;
+            rendered.Add((scenario.Name, inlineSvg, reusableSvg));
+            var inlineBytes = Encoding.UTF8.GetByteCount(inlineSvg);
+            var reusableBytes = Encoding.UTF8.GetByteCount(reusableSvg);
+            var reduction = (1d - (double)reusableBytes / inlineBytes) * 100;
+            Console.WriteLine(string.Create(CultureInfo.InvariantCulture,
+                $"| {scenario.Name} | {inlineBytes:N0} | {reusableBytes:N0} | {reduction:F1}% |"));
+        }
+
+        Console.WriteLine();
+        Console.WriteLine("## SVG generation time");
+        Console.WriteLine();
+        Console.WriteLine("| Scenario | Inline | Reusable |");
+        Console.WriteLine("|---|---:|---:|");
+        foreach (var scenario in cases)
+        {
+            var option = new QrRenderOption(2000) { Body = scenario.Body, QuietZone = 60 };
+            option.Colors.BackgroundType = scenario.BackgroundType;
+            option.Colors.Gradient = Color.FromArgb(255, 0, 0, 255);
+            option.Eyes.HasGradient = scenario.IncludeEyes;
+            using var data = QRCodeGenerator.GenerateQrCode(scenario.Payload, QRCodeGenerator.ECCLevel.M);
+            using var inlineRenderer = new SvgQrCode(repository) { UseReusableShapeDefinitions = false };
+            inlineRenderer.SetQRCodeData(data);
+            using var reusableRenderer = new SvgQrCode(repository) { UseReusableShapeDefinitions = true };
+            reusableRenderer.SetQRCodeData(data);
+            var iterations = scenario.Payload == ShortPayload ? 50 : 5;
+            MeasureAndPrint(
+                $"Generate {scenario.Name}",
+                () => { _sink = inlineRenderer.GetGraphic(option).SvgContent; },
+                () => { _sink = reusableRenderer.GetGraphic(option).SvgContent; },
+                warmup: 3,
+                iterations: iterations,
+                rounds: 7);
+        }
+
+        Console.WriteLine();
+        Console.WriteLine("## SkiaSharp rasterization time");
+        Console.WriteLine();
+        Console.WriteLine("| Scenario | Inline | Reusable |");
+        Console.WriteLine("|---|---:|---:|");
+        foreach (var (name, inlineSvg, reusableSvg) in rendered)
+        {
+            MeasureAndPrint(
+                $"Rasterize {name}",
+                () => RasterizeWithSkia(inlineSvg, 2000),
+                () => RasterizeWithSkia(reusableSvg, 2000),
+                warmup: 1,
+                iterations: 3,
+                rounds: 5);
+        }
+    }
+
+    private static void RasterizeWithSkia(string svg, int width)
+    {
+        using var svgImage = new SKSvg();
+        using var bitmap = new SKBitmap(width, width, SKColorType.Bgra8888, SKAlphaType.Premul);
+        using var canvas = new SKCanvas(bitmap);
+        canvas.Clear(SKColors.Transparent);
+        canvas.DrawPicture(svgImage.FromSvg(svg)!);
+        _objectSink = bitmap.GetPixel(width / 2, width / 2);
     }
 
     private static void MeasureAndPrint(string scenario, Action before, Action after, int warmup, int iterations, int rounds)
