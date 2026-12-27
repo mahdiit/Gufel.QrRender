@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.30
+
+### Changed
+
+- [#36](https://github.com/mahdiit/Gufel.QrRender/issues/36) — Styled QR bodies now define each distinct module shape once in `<defs>` and place instances with `<use xlink:href>`, using per-render IDs with fill and opacity inherited from the pixel layer. Short and dense connected/gradient SVGs shrink by 27.7–33.2% and generate 19–24% faster, with identical rendering verified through SkiaSharp, Magick.NET, Inkscape and Chromium; plain square modules stay inline because reuse adds overhead there. Measurements and exporter checks are recorded in [docs/reusable-svg-shapes.md](docs/reusable-svg-shapes.md).
+
 ## 2.0.29
 
 ### Added
