@@ -20,7 +20,8 @@ public class StaticResourceRepository : IResourceRepository, IResourceCatalog
         Templates = JsonSerializer.Deserialize<IReadOnlyList<TemplateDataItem>>(Properties.Resources.Template, Options)!
     };
 
-    private static readonly CatalogSource BuiltInSource = new(BuiltInPack.Graphics, BuiltInPack.Templates);
+    private static readonly ResourceIndex BuiltInIndex =
+        ResourceIndex.Create(BuiltInPack.Graphics, BuiltInPack.Templates);
 
     private readonly ILogoLoader _logoStorage;
     private readonly Dictionary<(byte GraphicTypeCode, string GraphicID), GraphicDataItem> _graphics;
@@ -29,7 +30,7 @@ public class StaticResourceRepository : IResourceRepository, IResourceCatalog
     private readonly HashSet<byte> _bodyStyles;
 
     public StaticResourceRepository(ILogoLoader logoStorage)
-        : this(logoStorage, BuiltInSource)
+        : this(logoStorage, BuiltInIndex)
     {
     }
 
@@ -38,27 +39,26 @@ public class StaticResourceRepository : IResourceRepository, IResourceCatalog
     {
     }
 
-    private StaticResourceRepository(ILogoLoader logoStorage, CatalogSource source)
-        : this(logoStorage, source.Graphics, source.Templates)
-    {
-    }
-
     internal StaticResourceRepository(
         ILogoLoader logoStorage,
         IReadOnlyList<GraphicDataItem> graphics,
         IReadOnlyList<TemplateDataItem> templates)
+        : this(logoStorage, CreateResourceIndex(logoStorage, graphics, templates))
+    {
+    }
+
+    private StaticResourceRepository(ILogoLoader logoStorage, ResourceIndex index)
     {
         ArgumentNullException.ThrowIfNull(logoStorage);
-        ArgumentNullException.ThrowIfNull(graphics);
-        ArgumentNullException.ThrowIfNull(templates);
+        ArgumentNullException.ThrowIfNull(index);
 
         _logoStorage = logoStorage;
-        _graphics = BuildGraphicIndex(graphics);
-        _templateIndex = BuildTemplateIndex(templates);
+        _graphics = index.Graphics;
+        _templateIndex = index.Templates;
         _graphicIds = BuildGraphicIdIndex(_graphics);
         BodyStyleIds = BuildBodyStyleIds(_graphics);
         _bodyStyles = BodyStyleIds.ToHashSet();
-        Templates = BuildTemplateCatalog(templates);
+        Templates = BuildTemplateCatalog(_templateIndex.Values);
         Graphics = BuildGraphicCatalog(_graphics);
     }
 
@@ -70,7 +70,19 @@ public class StaticResourceRepository : IResourceRepository, IResourceCatalog
 
     private IReadOnlyList<byte> BodyStyleIds { get; }
 
-    private static CatalogSource MergeWithBuiltIn(DesignPack designPack)
+    private static ResourceIndex CreateResourceIndex(
+        ILogoLoader logoStorage,
+        IReadOnlyList<GraphicDataItem> graphics,
+        IReadOnlyList<TemplateDataItem> templates)
+    {
+        ArgumentNullException.ThrowIfNull(logoStorage);
+        ArgumentNullException.ThrowIfNull(graphics);
+        ArgumentNullException.ThrowIfNull(templates);
+
+        return ResourceIndex.Create(graphics, templates);
+    }
+
+    private static ResourceIndex MergeWithBuiltIn(DesignPack designPack)
     {
         ArgumentNullException.ThrowIfNull(designPack);
         designPack.ValidateVersion();
@@ -84,7 +96,7 @@ public class StaticResourceRepository : IResourceRepository, IResourceCatalog
         templates.AddRange(designPack.Templates);
 
         ValidateDesignPackTemplates(designPack.Templates, graphics);
-        return new CatalogSource(graphics, templates);
+        return ResourceIndex.Create(graphics, templates);
     }
 
     private static void ValidateDesignPackTemplates(
@@ -193,7 +205,7 @@ public class StaticResourceRepository : IResourceRepository, IResourceCatalog
         return styles.ToArray();
     }
 
-    private static IReadOnlyList<TemplateCatalogItem> BuildTemplateCatalog(IReadOnlyList<TemplateDataItem> templates)
+    private static IReadOnlyList<TemplateCatalogItem> BuildTemplateCatalog(IEnumerable<TemplateDataItem> templates)
     {
         return templates
             .OrderBy(template => template.Code)
@@ -303,7 +315,25 @@ public class StaticResourceRepository : IResourceRepository, IResourceCatalog
         return result;
     }
 
-    private sealed record CatalogSource(
-        IReadOnlyList<GraphicDataItem> Graphics,
-        IReadOnlyList<TemplateDataItem> Templates);
+    private sealed class ResourceIndex
+    {
+        private ResourceIndex(
+            Dictionary<(byte GraphicTypeCode, string GraphicID), GraphicDataItem> graphics,
+            Dictionary<int, TemplateDataItem> templates)
+        {
+            Graphics = graphics;
+            Templates = templates;
+        }
+
+        public Dictionary<(byte GraphicTypeCode, string GraphicID), GraphicDataItem> Graphics { get; }
+
+        public Dictionary<int, TemplateDataItem> Templates { get; }
+
+        public static ResourceIndex Create(
+            IReadOnlyList<GraphicDataItem> graphics,
+            IReadOnlyList<TemplateDataItem> templates)
+        {
+            return new ResourceIndex(BuildGraphicIndex(graphics), BuildTemplateIndex(templates));
+        }
+    }
 }

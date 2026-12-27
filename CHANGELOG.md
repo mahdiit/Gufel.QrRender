@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.29
+
+### Added
+
+- [#35](https://github.com/mahdiit/Gufel.QrRender/issues/35) — `StaticResourceRepository` now builds templates and graphics from one resource index keyed by code and by `(GraphicTypeCode, GraphicID)`, reuses the built-in index across repository instances, and rejects duplicate template or graphic keys. Added parity tests proving all 29 embedded templates and short/dense plain/styled renders match the previous linear-lookup output and decode to the original payload, plus a benchmark harness recording construction and rendering timings and allocations in [docs/resource-index-benchmark.md](docs/resource-index-benchmark.md).
+
 ## 2.0.28
 
 ### Added

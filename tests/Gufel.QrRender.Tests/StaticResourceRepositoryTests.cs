@@ -47,6 +47,118 @@ public class StaticResourceRepositoryTests
     }
 
     [Fact]
+    public void RepeatedTemplateLookupsDoNotEnumerateTemplatesList()
+    {
+        var entries = JsonSerializer.Deserialize<IReadOnlyList<TemplateDataItem>>(
+            Resources.Template, JsonOptions)!;
+        var templates = new CountingReadOnlyList<TemplateDataItem>(entries);
+        var repository = new StaticResourceRepository(
+            new LogoLoader(new StaticLogoRepository()), [], templates);
+        var enumerationsAfterConstruction = templates.EnumerationCount;
+
+        foreach (var entry in entries)
+        {
+            for (var attempt = 0; attempt < 10; attempt++)
+            {
+                var option = repository.GetTemplate(entry.Code);
+                Assert.Equal(entry.Body, option.Body);
+            }
+        }
+
+        Assert.Equal(enumerationsAfterConstruction, templates.EnumerationCount);
+    }
+
+    [Fact]
+    public void DuplicateTemplateKeysAreRejected()
+    {
+        var templates = new[]
+        {
+            new TemplateDataItem { Code = 42, Name = "First" },
+            new TemplateDataItem { Code = 42, Name = "Second" }
+        };
+
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            new StaticResourceRepository(new LogoLoader(new StaticLogoRepository()), [], templates));
+
+        Assert.Contains("42", error.Message);
+        Assert.Contains("template", error.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void EveryEmbeddedTemplateResolvesToExpectedOption()
+    {
+        var entries = JsonSerializer.Deserialize<IReadOnlyList<TemplateDataItem>>(
+            Resources.Template, JsonOptions)!;
+        Assert.Equal(
+            entries.Count,
+            entries.Select(e => e.Code).Distinct().Count());
+
+        var repository = new StaticResourceRepository(new LogoLoader(new StaticLogoRepository()));
+        var defaultQuietZone = new QrRenderOption(2000).QuietZone;
+        foreach (var entry in entries)
+        {
+            var option = repository.GetTemplate(entry.Code);
+
+            Assert.Equal(2000, option.BoxSize);
+            Assert.Equal(entry.Body, option.Body);
+            Assert.Equal(entry.Frame, option.Eyes.UpperLeft.Frame);
+            Assert.Equal(entry.Frame, option.Eyes.UpperRight.Frame);
+            Assert.Equal(entry.Frame, option.Eyes.LowerLeft.Frame);
+            Assert.Equal(entry.Ball, option.Eyes.UpperLeft.Ball);
+            Assert.Equal(entry.Ball, option.Eyes.UpperRight.Ball);
+            Assert.Equal(entry.Ball, option.Eyes.LowerLeft.Ball);
+
+            Assert.Equal(
+                string.IsNullOrEmpty(entry.BackgroundColor) ? Color.White : entry.BackgroundColor.FromHtml(),
+                option.Colors.Background);
+            Assert.Equal(
+                string.IsNullOrEmpty(entry.BodyColor) ? Color.Black : entry.BodyColor.FromHtml(),
+                option.Colors.Body);
+            var expectedBallColor = string.IsNullOrEmpty(entry.BallColor) ? Color.Black : entry.BallColor.FromHtml();
+            Assert.Equal(expectedBallColor, option.Eyes.UpperLeft.BallColor);
+            Assert.Equal(expectedBallColor, option.Eyes.UpperRight.BallColor);
+            Assert.Equal(expectedBallColor, option.Eyes.LowerLeft.BallColor);
+            var expectedFrameColor = string.IsNullOrEmpty(entry.FrameColor) ? Color.Black : entry.FrameColor.FromHtml();
+            Assert.Equal(expectedFrameColor, option.Eyes.UpperLeft.FrameColor);
+            Assert.Equal(expectedFrameColor, option.Eyes.UpperRight.FrameColor);
+            Assert.Equal(expectedFrameColor, option.Eyes.LowerLeft.FrameColor);
+
+            if (string.IsNullOrEmpty(entry.BodyColorGradient))
+            {
+                Assert.Equal(QrColorType.Solid, option.Colors.BackgroundType);
+                Assert.Null(option.Colors.Gradient);
+                Assert.False(option.Eyes.HasGradient);
+            }
+            else
+            {
+                var expectedType = entry.GradientType switch
+                {
+                    null => QrColorType.LinearGradient,
+                    (byte)QrColorType.Solid => QrColorType.Solid,
+                    (byte)QrColorType.LinearGradient => QrColorType.LinearGradient,
+                    (byte)QrColorType.RadialGradient => QrColorType.RadialGradient,
+                    _ => throw new InvalidOperationException($"Unexpected gradient type {entry.GradientType}.")
+                };
+                Assert.Equal(expectedType, option.Colors.BackgroundType);
+                Assert.Equal(entry.BodyColorGradient.FromHtml(), option.Colors.Gradient);
+                Assert.Equal(entry.GradientOnEyes.GetValueOrDefault() == 1, option.Eyes.HasGradient);
+            }
+
+            var expectedQuietZone = entry.QuietZonePixel is >= 0 ? entry.QuietZonePixel.Value : defaultQuietZone;
+            Assert.Equal(expectedQuietZone, option.QuietZone);
+
+            if (string.IsNullOrEmpty(entry.Logo))
+            {
+                Assert.Null(option.Logo);
+            }
+            else
+            {
+                Assert.Equal(new LogoLoader(new StaticLogoRepository()).Load(entry.Logo), option.Logo);
+            }
+        }
+    }
+
+    [Fact]
     public void DuplicateGraphicKeysAreRejected()
     {
         var entries = new[]

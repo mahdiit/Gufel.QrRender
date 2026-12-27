@@ -39,6 +39,7 @@
 
 	<ItemGroup>
 		<InternalsVisibleTo Include="Gufel.QrRender.Tests" />
+		<InternalsVisibleTo Include="Gufel.QrRender.Benchmarks" />
 	</ItemGroup>
 
 	<ItemGroup>
