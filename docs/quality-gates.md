@@ -23,6 +23,7 @@ No `[ExcludeFromCodeCoverage]` attributes or `#pragma warning disable` directive
 
 - Minimum **90% line coverage** and **90% branch coverage** are required.
 - Coverage is collected with `Microsoft.Testing.Extensions.CodeCoverage` using `coverage.runsettings`.
+- Coverage uses static managed instrumentation (`EnableStaticManagedInstrumentation=true`, `EnableDynamicManagedInstrumentation=false`, `EnableStaticManagedInstrumentationRestore=true`). The IL is instrumented before tests run and restored afterwards, which produces complete, deterministic coverage on Linux and Windows; dynamic instrumentation dropped probes under parallel test execution on Linux CI.
 - `eng/Check-Coverage.ps1` reads the generated Cobertura report(s), prints line and branch coverage, and exits with a non-zero code when either threshold is not met. It runs in both `ci.yml` and `release.yml`, so a violation fails the pipeline.
 - CI generates HTML, text, JSON, Cobertura, and badge reports with ReportGenerator and uploads them as the **coverage-report** artifact. The line coverage badge is published to the `badges` branch from `master`.
 
