@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Xml.Linq;
 using Gufel.QrRender.Models.Storage;
@@ -70,8 +71,8 @@ public class LogoLoaderTests
 
         var error = Assert.Throws<InvalidDataException>(() => loader.Load("logo"));
 
-        Assert.Contains(width.ToString(), error.Message);
-        Assert.Contains(height.ToString(), error.Message);
+        Assert.Contains(width.ToString(CultureInfo.InvariantCulture), error.Message);
+        Assert.Contains(height.ToString(CultureInfo.InvariantCulture), error.Message);
         Assert.Contains("8192", error.Message);
     }
 
@@ -111,6 +112,16 @@ public class LogoLoaderTests
         Assert.Contains("Gufel.QrRender.MagickNet", error.Message);
         Assert.Contains("MagickRasterLogoLoader", error.Message);
         Assert.Contains("IRasterLogoLoader", error.Message);
+    }
+
+    [Fact]
+    public void UnsupportedRasterLogoBytesAreRejected()
+    {
+        var loader = new MagickRasterLogoLoader();
+
+        var error = Assert.Throws<InvalidDataException>(() => loader.Load([1, 2, 3]));
+
+        Assert.Contains("Unsupported raster logo format", error.Message);
     }
 
     [Fact]
@@ -239,6 +250,52 @@ public class LogoLoaderTests
         Assert.Equal("g", root.Name.LocalName);
         Assert.Equal($"translate({expectedTranslate})", (string?)root.Attribute("transform"));
         Assert.Equal("rect", Assert.Single(root.Elements()).Name.LocalName);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("0 0 24")]
+    [InlineData("x 0 24 24")]
+    [InlineData("0 x 24 24")]
+    [InlineData("0 0 x 24")]
+    [InlineData("0 0 24 x")]
+    public void SvgLogoWithInvalidViewBoxIsRejected(string viewBox)
+    {
+        var svg = $"<svg xmlns='http://www.w3.org/2000/svg' viewBox='{viewBox}'><rect width='24' height='24' /></svg>";
+        var loader = new LogoLoader(new MutableRepository(svg));
+
+        var error = Assert.Throws<ArgumentException>(() => loader.Load("custom.svg"));
+
+        Assert.Contains("Svg width or height is missing", error.Message);
+    }
+
+    [Fact]
+    public void SvgLogoWithoutViewBoxUsesWidthAndHeightAttributes()
+    {
+        const string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='30' height='12'><rect width='30' height='12' /></svg>";
+        var loader = new LogoLoader(new MutableRepository(svg));
+
+        var logo = loader.Load("custom.svg");
+
+        Assert.NotNull(logo);
+        Assert.True(logo.IsSvg);
+        Assert.Equal(new System.Drawing.SizeF(30, 12), logo.LogoSize);
+        Assert.Contains("<rect", logo.Data);
+        Assert.DoesNotContain("<svg", logo.Data);
+    }
+
+    [Theory]
+    [InlineData("<svg xmlns='http://www.w3.org/2000/svg'><rect width='30' height='12' /></svg>")]
+    [InlineData("<svg xmlns='http://www.w3.org/2000/svg' width='30'><rect width='30' height='12' /></svg>")]
+    [InlineData("<svg xmlns='http://www.w3.org/2000/svg' height='12'><rect width='30' height='12' /></svg>")]
+    public void SvgLogoWithoutCompleteDimensionsIsRejected(string svg)
+    {
+        var loader = new LogoLoader(new MutableRepository(svg));
+
+        var error = Assert.Throws<ArgumentException>(() => loader.Load("custom.svg"));
+
+        Assert.Contains("Svg width or height is missing", error.Message);
     }
 
     private static string Svg(int size) =>

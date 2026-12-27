@@ -362,3 +362,6 @@ MigrationBackup/
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
 **/_temp/
+
+# Local ReportGenerator output
+coverage/

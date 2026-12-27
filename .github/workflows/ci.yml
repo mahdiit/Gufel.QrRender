@@ -40,8 +40,16 @@ jobs:
       - name: Build
         run: dotnet build Gufel.QrRender.slnx -c Release --no-restore
 
+      - name: Upload static analysis report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: static-analysis-report
+          path: artifacts/analyzers
+          if-no-files-found: ignore
+
       - name: Test
-        run: dotnet test --solution Gufel.QrRender.slnx -c Release --no-build -- --coverage --coverage-output-format cobertura
+        run: dotnet test --solution Gufel.QrRender.slnx -c Release --no-build -- --coverage --coverage-output-format cobertura --coverage-settings coverage.runsettings
 
       - name: Upload template regression failure artifacts
         if: failure()
@@ -51,15 +59,27 @@ jobs:
           path: TestResults/template-regression
           if-no-files-found: ignore
 
-      - name: Generate coverage badge
+      - name: Generate coverage reports
         run: >
           dotnet tool run reportgenerator
           -reports:TestResults/*.cobertura.xml
           -targetdir:coverage
-          -reporttypes:Badges
+          -reporttypes:"Html;TextSummary;JsonSummary;Badges;Cobertura"
+
+      - name: Check coverage thresholds
+        shell: pwsh
+        run: ./eng/Check-Coverage.ps1 -ReportPath TestResults -MinLineCoverage 90 -MinBranchCoverage 90
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-report
+          path: coverage
+          if-no-files-found: ignore
 
       - name: Upload coverage badge
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+        if: success() && github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
         uses: actions/upload-artifact@v7
         with:
           name: coverage-badge

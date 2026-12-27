@@ -7,10 +7,10 @@ namespace Gufel.QrRender.Api.Controllers
     public record QrRenderByOption
     {
         [Required]
-        public string Payload { get; init; }
+        public required string Payload { get; init; }
 
         [Required]
-        public QrRenderOptionViewModel Option { get; init; }
+        public required QrRenderOptionViewModel Option { get; init; }
 
         [Required]
         public UiExportType ExportType { get; init; }
@@ -37,22 +37,22 @@ namespace Gufel.QrRender.Api.Controllers
         public int? QuietZoneModules { get; init; }
 
         [Required]
-        public QrEyesViewModel Eyes { get; init; }
+        public required QrEyesViewModel Eyes { get; init; }
 
         [Required]
-        public QrColorsViewModel Colors { get; init; }
+        public required QrColorsViewModel Colors { get; init; }
     }
 
     public record QrEyesViewModel
     {
         [Required]
-        public QrEyeViewModel UpperLeft { get; init; }
+        public required QrEyeViewModel UpperLeft { get; init; }
 
         [Required]
-        public QrEyeViewModel UpperRight { get; init; }
+        public required QrEyeViewModel UpperRight { get; init; }
 
         [Required]
-        public QrEyeViewModel LowerLeft { get; init; }
+        public required QrEyeViewModel LowerLeft { get; init; }
 
         public bool HasGradient { get; init; }
     }
@@ -61,11 +61,11 @@ namespace Gufel.QrRender.Api.Controllers
     {
         [Required]
         [RegularExpression(@"^#?(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$")]
-        public string FrameColor { get; init; }
+        public required string FrameColor { get; init; }
 
         [Required]
         [RegularExpression(@"^#?(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$")]
-        public string BallColor { get; init; }
+        public required string BallColor { get; init; }
 
         [Required]
         public byte Frame { get; init; }
@@ -78,17 +78,16 @@ namespace Gufel.QrRender.Api.Controllers
     {
         [Required]
         [RegularExpression(@"^#?(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$")]
-        public string Body { get; init; }
+        public required string Body { get; init; }
 
         [Required]
         [RegularExpression(@"^#?(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$")]
-        public string Background { get; init; }
-
+        public required string Background { get; init; }
 
         [RegularExpression(@"^#?(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$")]
         public string? Gradient { get; init; }
 
         [Required]
-        public QrColorType BackgroundType { get; set; }
+        public required QrColorType BackgroundType { get; set; }
     }
 }

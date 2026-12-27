@@ -189,7 +189,7 @@ public class StaticResourceRepository : IResourceRepository, IResourceCatalog
         return index;
     }
 
-    private static IReadOnlyList<byte> BuildBodyStyleIds(
+    private static byte[] BuildBodyStyleIds(
         Dictionary<(byte GraphicTypeCode, string GraphicID), GraphicDataItem> graphics)
     {
         var styles = new SortedSet<byte> { 0 };
@@ -205,7 +205,7 @@ public class StaticResourceRepository : IResourceRepository, IResourceCatalog
         return styles.ToArray();
     }
 
-    private static IReadOnlyList<TemplateCatalogItem> BuildTemplateCatalog(IEnumerable<TemplateDataItem> templates)
+    private static TemplateCatalogItem[] BuildTemplateCatalog(IEnumerable<TemplateDataItem> templates)
     {
         return templates
             .OrderBy(template => template.Code)
@@ -213,7 +213,7 @@ public class StaticResourceRepository : IResourceRepository, IResourceCatalog
             .ToArray();
     }
 
-    private static IReadOnlyList<GraphicCatalogItem> BuildGraphicCatalog(
+    private static GraphicCatalogItem[] BuildGraphicCatalog(
         Dictionary<(byte GraphicTypeCode, string GraphicID), GraphicDataItem> graphics)
     {
         return graphics.Values

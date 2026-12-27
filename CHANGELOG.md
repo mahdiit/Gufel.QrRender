@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.2
+
+### Changed
+
+- [#60](https://github.com/mahdiit/Gufel.QrRender/issues/60) — Enforced code quality and test coverage gates across the solution and CI/CD. `Directory.Build.props` now enables .NET analyzers at `latest-recommended` with `TreatWarningsAsErrors=true` and emits per-project Roslyn SARIF logs, all existing compiler/analyzer warnings are resolved, and `coverage.runsettings` scopes coverage to the library packages and API controller while excluding sample apps, tooling, host bootstrap, and generated code. Added `eng/Check-Coverage.ps1` to fail the build below 90% line or 90% branch coverage, expanded tests across LogoLoader, StaticLogoRepository, DesignPack, StaticResourceRepository, SvgQrCode, SkiaSharpExport, MagickNetExport, MagickRasterLogoLoader, InkscapeExportBuilder, LicenseManager, and QrCodeController, and wired coverage reports, static-analysis reports, and threshold checks into both `ci.yml` and `release.yml`. The rules, exclusions, and the single documented Inkscape naming suppression are recorded in [docs/quality-gates.md](docs/quality-gates.md).
+
 ## 2.1.1
 
 ### Added

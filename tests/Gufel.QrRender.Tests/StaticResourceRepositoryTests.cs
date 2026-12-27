@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Drawing;
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Gufel.QrRender.Models;
@@ -183,7 +184,7 @@ public class StaticResourceRepositoryTests
             new StaticResourceRepository(new LogoLoader(new StaticLogoRepository()), entries, []));
 
         Assert.Contains("dup", error.Message);
-        Assert.Contains(((byte)QrGraphicType.Body).ToString(), error.Message);
+        Assert.Contains(((byte)QrGraphicType.Body).ToString(CultureInfo.InvariantCulture), error.Message);
     }
 
     [Fact]
@@ -251,7 +252,7 @@ public class StaticResourceRepositoryTests
 
         var error = Assert.Throws<KeyNotFoundException>(() => repository.GetTemplate(templateId));
 
-        Assert.Contains(templateId.ToString(), error.Message);
+        Assert.Contains(templateId.ToString(CultureInfo.InvariantCulture), error.Message);
         Assert.Contains("Template", error.Message, StringComparison.OrdinalIgnoreCase);
     }
 

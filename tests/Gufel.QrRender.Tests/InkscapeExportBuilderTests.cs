@@ -44,6 +44,75 @@ public class InkscapeExportBuilderTests
         }
     }
 
+    [Theory]
+    [InlineData(InkscapePdfVersion.v1_4)]
+    [InlineData(InkscapePdfVersion.v1_5)]
+    public void BuildIncludesAllConfiguredOptions(InkscapePdfVersion pdfVersion)
+    {
+        var builder = new InkscapeExportBuilder("inkscape")
+            .ExportType([InkscapeExportTypes.png, InkscapeExportTypes.pdf])
+            .OutputFile("out.pdf")
+            .InputFile("in.svg")
+            .Overwrite(false)
+            .Dpi(300)
+            .Width(640)
+            .Height(480)
+            .Margin(2.5f)
+            .PdfVersion(pdfVersion)
+            .Background("#ffffff")
+            .BackgroundOpacity(0.75f)
+            .PngColorMode(InkscapePngColorMode.RGBA_8);
+
+        var arguments = builder.BuildArguments();
+
+        var expected = pdfVersion == InkscapePdfVersion.v1_4 ? ExpectedV14Arguments : ExpectedV15Arguments;
+
+        Assert.Equal(expected, arguments);
+    }
+
+    private static readonly string[] ExpectedV14Arguments =
+    [
+        "--export-type=png,pdf",
+        "--export-filename=out.pdf",
+        "--export-dpi=300",
+        "--export-width=640",
+        "--export-height=480",
+        "--export-margin=2.5",
+        "--export-pdf-version=1.4",
+        "--export-background=#ffffff",
+        "--export-background-opacity=0.75",
+        "--export-png-color-mode=RGBA_8",
+        "in.svg"
+    ];
+
+    private static readonly string[] ExpectedV15Arguments =
+    [
+        "--export-type=png,pdf",
+        "--export-filename=out.pdf",
+        "--export-dpi=300",
+        "--export-width=640",
+        "--export-height=480",
+        "--export-margin=2.5",
+        "--export-pdf-version=1.5",
+        "--export-background=#ffffff",
+        "--export-background-opacity=0.75",
+        "--export-png-color-mode=RGBA_8",
+        "in.svg"
+    ];
+
+    [Fact]
+    public void BuildWithoutInputFileOrOptionsProducesDefaultArguments()
+    {
+        var builder = new InkscapeExportBuilder("inkscape");
+
+        var arguments = builder.BuildArguments();
+
+        Assert.Collection(arguments,
+            argument => Assert.Equal("--export-overwrite", argument),
+            argument => Assert.Equal(string.Empty, argument));
+        Assert.Equal("--export-overwrite \"\"", builder.Build());
+    }
+
     [Fact]
     public void BuildEscapesOptionValuesWithWhitespaceAndQuotes()
     {
@@ -59,19 +128,21 @@ public class InkscapeExportBuilderTests
         });
 
         var expected = new ArgumentsBuilder()
-            .Add(new[]
-            {
-                "--export-type=png",
-                "--export-filename=C:\\My QR\\out \"quoted\".png",
-                "--export-overwrite",
-                "--export-background=rgb(1, 2, 3)",
-                "--export-id=two words",
-                @"C:\My QR\in.svg"
-            }, escape: true)
+            .Add(EscapedExpectedArguments, escape: true)
             .Build();
 
         Assert.Equal(expected, command);
     }
+
+    private static readonly string[] EscapedExpectedArguments =
+    [
+        "--export-type=png",
+        "--export-filename=C:\\My QR\\out \"quoted\".png",
+        "--export-overwrite",
+        "--export-background=rgb(1, 2, 3)",
+        "--export-id=two words",
+        @"C:\My QR\in.svg"
+    ];
 
     [Fact]
     public async Task ExecutePassesEachOptionAndValueAsSingleArgument()

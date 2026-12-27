@@ -1,4 +1,6 @@
-﻿namespace Gufel.QrRender.Providers.Storage;
+﻿using System.Globalization;
+
+namespace Gufel.QrRender.Providers.Storage;
 
 public class StaticLogoRepository : ILogoRepository
 {
@@ -13,7 +15,7 @@ public class StaticLogoRepository : ILogoRepository
     internal static bool TryGetEmbeddedContent(string name, out byte[] content)
     {
         if (TryGetEmbeddedResourceName(name, out var resourceName)
-            && Properties.Resources.ResourceManager.GetObject(resourceName) is byte[] bytes)
+            && Properties.Resources.ResourceManager.GetObject(resourceName, CultureInfo.InvariantCulture) is byte[] bytes)
         {
             content = bytes;
             return true;

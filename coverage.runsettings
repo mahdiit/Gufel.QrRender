@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RunSettings>
+  <DataCollectionRunSettings>
+    <DataCollectors>
+      <DataCollector friendlyName="Code Coverage" uri="datacollector://Microsoft/CodeCoverage/2.0" assemblyQualifiedName="Microsoft.VisualStudio.Coverage.DynamicCoverageCollector, Microsoft.VisualStudio.Coverage.DynamicCoverageCollector">
+        <Configuration>
+          <CodeCoverage>
+            <!--
+              Static managed instrumentation rewrites IL before tests run and restores it afterwards.
+              Dynamic instrumentation dropped probes under parallel test execution on Linux CI.
+            -->
+            <EnableStaticManagedInstrumentation>True</EnableStaticManagedInstrumentation>
+            <EnableStaticManagedInstrumentationRestore>True</EnableStaticManagedInstrumentationRestore>
+            <EnableDynamicManagedInstrumentation>False</EnableDynamicManagedInstrumentation>
+            <!--
+              Coverage scope: the shipped library packages and the API controller.
+              Excluded and documented in docs/quality-gates.md:
+              - sample applications, benchmarks, and test helper projects (demo/tooling code, not shipped logic)
+              - the API host bootstrap (Program.cs) and compiler/source-generated code (no hand-written logic)
+            -->
+            <ModulePaths>
+              <Include>
+                <ModulePath>.*Gufel\.QrRender\.Api\.dll$</ModulePath>
+                <ModulePath>.*Gufel\.QrRender\.Inkscape\.dll$</ModulePath>
+                <ModulePath>.*Gufel\.QrRender\.MagickNet\.dll$</ModulePath>
+                <ModulePath>.*Gufel\.QrRender\.Models\.dll$</ModulePath>
+                <ModulePath>.*Gufel\.QrRender\.Providers\.dll$</ModulePath>
+                <ModulePath>.*Gufel\.QrRender\.SkiaSharp\.dll$</ModulePath>
+              </Include>
+            </ModulePaths>
+            <Sources>
+              <Exclude>
+                <Source>.*[\\/]Gufel\.QrRender\.Api[\\/]Program\.cs$</Source>
+                <Source>.*[\\/](bin|obj)[\\/].*$</Source>
+                <Source>.*[\\/]Resources\.Designer\.cs$</Source>
+              </Exclude>
+            </Sources>
+          </CodeCoverage>
+        </Configuration>
+      </DataCollector>
+    </DataCollectors>
+  </DataCollectionRunSettings>
+</RunSettings>

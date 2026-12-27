@@ -23,20 +23,22 @@ public class LicenseManagerTests : IDisposable
     {
         LicenseManager.Reset();
         _signingKey.Dispose();
+        GC.SuppressFinalize(this);
     }
 
     [Fact]
-    public void CommercialLicense_ValidAtActivation_IsAccepted()
+    public void CommercialLicenseValidAtActivationIsAccepted()
     {
         var license = CreateLicense(_signingKey, Now.AddDays(30));
 
         LicenseManager.SetLicense(LicenseType.Commercial, license, _signingKey);
 
+        Assert.Same(_clock, LicenseManager.Clock);
         LicenseManager.Validate();
     }
 
     [Fact]
-    public void CommercialLicense_JustBeforeExpiry_RemainsValid()
+    public void CommercialLicenseJustBeforeExpiryRemainsValid()
     {
         var expiresAt = Now.AddMinutes(1);
         var license = CreateLicense(_signingKey, expiresAt);
@@ -48,7 +50,7 @@ public class LicenseManagerTests : IDisposable
     }
 
     [Fact]
-    public void CommercialLicense_ExpiredAtActivation_IsRejected()
+    public void CommercialLicenseExpiredAtActivationIsRejected()
     {
         var license = CreateLicense(_signingKey, Now.AddMinutes(-1));
 
@@ -58,7 +60,7 @@ public class LicenseManagerTests : IDisposable
     }
 
     [Fact]
-    public void CommercialLicense_JustExpiredAtActivation_IsRejected()
+    public void CommercialLicenseJustExpiredAtActivationIsRejected()
     {
         var license = CreateLicense(_signingKey, Now.AddMilliseconds(-1));
 
@@ -68,7 +70,7 @@ public class LicenseManagerTests : IDisposable
     }
 
     [Fact]
-    public void CommercialLicense_ExpiresAfterActivation()
+    public void CommercialLicenseExpiresAfterActivation()
     {
         var expiresAt = Now.AddMinutes(10);
         var license = CreateLicense(_signingKey, expiresAt);
@@ -86,7 +88,7 @@ public class LicenseManagerTests : IDisposable
     [InlineData("not-a-license")]
     [InlineData("abc.def.ghi")]
     [InlineData("%%%.%%%")]
-    public void CommercialLicense_Malformed_IsRejected(string? license)
+    public void CommercialLicenseMalformedIsRejected(string? license)
     {
         Assert.Throws<InvalidLicenseException>(() =>
             LicenseManager.SetLicense(LicenseType.Commercial, license, _signingKey));
@@ -94,7 +96,7 @@ public class LicenseManagerTests : IDisposable
     }
 
     [Fact]
-    public void CommercialLicense_SignedByAnotherKey_IsRejected()
+    public void CommercialLicenseSignedByAnotherKeyIsRejected()
     {
         using var otherKey = EcdSignKey.Create();
         var license = CreateLicense(otherKey, Now.AddDays(1));
@@ -105,7 +107,27 @@ public class LicenseManagerTests : IDisposable
     }
 
     [Fact]
-    public void CommercialLicense_TamperedExpiry_IsRejected()
+    public void NoLicenseIsRejected()
+    {
+        Assert.Throws<InvalidLicenseException>(LicenseManager.Validate);
+    }
+
+    [Theory]
+    [InlineData(new byte[0])]
+    [InlineData(new byte[] { 1 })]
+    [InlineData(new byte[] { 1, 2, 3, 4 })]
+    public void CommercialLicenseWithUnusableSignatureIsRejected(byte[] signature)
+    {
+        var content = Encoding.UTF8.GetBytes(Now.AddDays(1).ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture));
+        var license = EcdTools.ToUrlSafeBase64(content) + "." + EcdTools.ToUrlSafeBase64(signature);
+
+        Assert.Throws<InvalidLicenseException>(() =>
+            LicenseManager.SetLicense(LicenseType.Commercial, license, _signingKey));
+        Assert.Throws<InvalidLicenseException>(LicenseManager.Validate);
+    }
+
+    [Fact]
+    public void CommercialLicenseTamperedExpiryIsRejected()
     {
         var license = CreateLicense(_signingKey, Now.AddDays(1));
         var signature = license.Split('.')[1];
@@ -121,7 +143,7 @@ public class LicenseManagerTests : IDisposable
     [InlineData("not-a-number")]
     [InlineData("99999999999999999999999999")]
     [InlineData("999999999999999999")]
-    public void CommercialLicense_SignedMalformedPayload_IsRejected(string content)
+    public void CommercialLicenseSignedMalformedPayloadIsRejected(string content)
     {
         var license = SignContent(_signingKey, content);
 
@@ -131,7 +153,7 @@ public class LicenseManagerTests : IDisposable
     }
 
     [Fact]
-    public void CommercialLicense_UnknownLicenseType_IsRejected()
+    public void CommercialLicenseUnknownLicenseTypeIsRejected()
     {
         var license = CreateLicense(_signingKey, Now.AddDays(1));
 
@@ -141,7 +163,7 @@ public class LicenseManagerTests : IDisposable
     }
 
     [Fact]
-    public void FailedCommercialActivation_AfterValidCommercialLicense_KeepsPreviousLicense()
+    public void FailedCommercialActivationAfterValidCommercialLicenseKeepsPreviousLicense()
     {
         var activeExpiry = Now.AddDays(1);
         var activeLicense = CreateLicense(_signingKey, activeExpiry);
@@ -157,7 +179,7 @@ public class LicenseManagerTests : IDisposable
     }
 
     [Fact]
-    public void OpenSourceLicense_StaysValidAfterCommercialExpiry()
+    public void OpenSourceLicenseStaysValidAfterCommercialExpiry()
     {
         LicenseManager.SetLicense(LicenseType.OpenSource);
 
@@ -167,7 +189,7 @@ public class LicenseManagerTests : IDisposable
     }
 
     [Fact]
-    public void FailedCommercialActivation_AfterOpenSourceLicense_KeepsOpenSourceState()
+    public void FailedCommercialActivationAfterOpenSourceLicenseKeepsOpenSourceState()
     {
         LicenseManager.SetLicense(LicenseType.OpenSource);
         var expiredLicense = CreateLicense(_signingKey, Now.AddMinutes(-1));
