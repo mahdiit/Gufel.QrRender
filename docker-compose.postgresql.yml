@@ -1,0 +1,33 @@
+services:
+  postgres:
+    image: postgres:18-trixie
+    environment:
+      POSTGRES_DB: qrrender
+      POSTGRES_USER: qrrender
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the environment}
+    volumes:
+      - qrrender-pg-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U qrrender -d qrrender"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  api:
+    build:
+      context: .
+      dockerfile: Gufel.QrRender.Api/Dockerfile
+    image: gufel-qrrender:local
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      Storage__Provider: PostgreSql
+      ConnectionStrings__QrRender: "Host=postgres;Port=5432;Database=qrrender;Username=qrrender;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the environment}"
+      LICENSE_TYPE: ${LICENSE_TYPE:-OpenSource}
+      LICENSE_KEY: ${LICENSE_KEY:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  qrrender-pg-data:

@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../Gufel.QrRender.Api/Gufel.QrRender.Api.csproj" />
+    <ProjectReference Include="../../Gufel.QrRender.Providers/Gufel.QrRender.Providers.csproj" />
+    <ProjectReference Include="../../Gufel.QrRender.SkiaSharp/Gufel.QrRender.SkiaSharp.csproj" />
+    <ProjectReference Include="../../Gufel.QrRender.MagickNet/Gufel.QrRender.MagickNet.csproj" />
+    <ProjectReference Include="../../Gufel.QrRender.Inkscape/Gufel.QrRender.Inkscape.csproj" />
+  </ItemGroup>
+
+</Project>

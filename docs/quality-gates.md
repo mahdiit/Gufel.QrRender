@@ -16,6 +16,8 @@ Suppressions are kept to the minimum and each one documents why it is required:
 | Location | Rule | Justification |
 | --- | --- | --- |
 | `Gufel.QrRender.Inkscape/GlobalSuppressions.cs` | `CA1707` on `InkscapePngColorMode` and `InkscapePdfVersion` | The enum member names (`RGBA_8`, `v1_4`, …) map directly to Inkscape CLI option values (`--export-png-color-mode=RGBA_8`, `--export-pdf-version=1.4`). Renaming them would be a breaking public API change for no runtime benefit. |
+| `.editorconfig` (`Infrastructure/Storage/Migrations/**/*.cs`) | `CA1861` | The EF Core migration scaffolder emits constant array arguments in `ForeignKey`/`Index` calls; the files are tool-generated. |
+| `.editorconfig` (`tests/**/*.cs`) | `xUnit1051` | Existing test helpers intentionally call APIs without forwarding a per-test cancellation token; tests remain bounded by the runner's timeout. |
 
 No `[ExcludeFromCodeCoverage]` attributes or `#pragma warning disable` directives are used. The only hand-written analyzer suppression is the one listed above; the `SuppressMessage` in the designer-generated `Resources.Designer.cs` is emitted by the resource generator.
 
@@ -45,6 +47,7 @@ The following are excluded in `coverage.runsettings` and are intentionally out o
 | Sample applications (`samples/*`, `Gufel.QrRender.SampleConsoleApp`) | Runnable demos, not shipped library logic; they are exercised indirectly by `OptionalPackageSampleTests`. |
 | `tests/Gufel.QrRender.ArgumentRecorder`, `tests/Gufel.QrRender.Benchmarks` | Test helper and benchmark tooling, not product code. |
 | `Gufel.QrRender.Api/Program.cs` | ASP.NET Core host bootstrap (service registration and middleware wiring) with no reusable business logic. |
+| `Gufel.QrRender.Api/Infrastructure/Storage/Migrations/**` | EF Core migrations, model snapshots and design-time factories scaffolded by `dotnet ef`; database suites execute the migrations but not every generated snapshot line. |
 | `Gufel.QrRender.Api/obj/**` and generated OpenAPI source | Source-generated code emitted by the OpenAPI generator; it is not hand-written and changes with the SDK. |
 | `Resources.Designer.cs` | Designer-generated resource accessor. |
 | Test assemblies and NuGet/test dependencies | Not product code. |

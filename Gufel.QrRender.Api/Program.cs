@@ -1,4 +1,21 @@
-
+using Gufel.QrRender.Api.Features.Assets;
+using Gufel.QrRender.Api.Features.Assets.CreateAsset;
+using Gufel.QrRender.Api.Features.Assets.DeleteAsset;
+using Gufel.QrRender.Api.Features.Assets.GetAsset;
+using Gufel.QrRender.Api.Features.Assets.ListAssets;
+using Gufel.QrRender.Api.Features.Assets.ReplaceAsset;
+using Gufel.QrRender.Api.Features.Assets.Validation;
+using Gufel.QrRender.Api.Features.Rendering;
+using Gufel.QrRender.Api.Features.Rendering.GetByOption;
+using Gufel.QrRender.Api.Features.Rendering.GetByTemplateId;
+using Gufel.QrRender.Api.Features.Templates;
+using Gufel.QrRender.Api.Features.Templates.CreateTemplate;
+using Gufel.QrRender.Api.Features.Templates.DeleteTemplate;
+using Gufel.QrRender.Api.Features.Templates.GetTemplate;
+using Gufel.QrRender.Api.Features.Templates.ListTemplates;
+using Gufel.QrRender.Api.Features.Templates.ReplaceTemplate;
+using Gufel.QrRender.Api.Features.Templates.Validation;
+using Gufel.QrRender.Api.Infrastructure.Storage;
 using Gufel.QrRender.Models.Storage;
 using Gufel.QrRender.Providers.License;
 using Gufel.QrRender.Providers.Storage;
@@ -8,7 +25,7 @@ namespace Gufel.QrRender.Api
 {
     public class Program
     {
-        public static void Main(string[] args)
+        public static async Task Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
 
@@ -27,24 +44,53 @@ namespace Gufel.QrRender.Api
 
             LicenseManager.SetLicense(licenseType, licenseKey);
 
-            // Add services to the container.
+            builder.WebHost.ConfigureKestrel(options =>
+                options.Limits.MaxRequestBodySize = AssetRequestLimits.MaxRequestBytes);
 
-            builder.Services.AddSingleton<ILogoRepository, StaticLogoRepository>();
-            builder.Services.AddSingleton<ILogoLoader, LogoLoader>();
-            builder.Services.AddSingleton<StaticResourceRepository>();
-            builder.Services.AddSingleton<IResourceRepository>(sp => sp.GetRequiredService<StaticResourceRepository>());
-            builder.Services.AddSingleton<IResourceCatalog>(sp => sp.GetRequiredService<StaticResourceRepository>());
+            builder.Services.AddCatalogStorage(builder.Configuration);
+            builder.Services.AddSingleton<IRasterLogoLoader, MagickRasterLogoLoader>();
+
+            builder.Services.AddSingleton<LogoContentValidator>();
+            builder.Services.AddScoped<AssetWriteValidator>();
+            builder.Services.AddScoped<TemplateWriteValidator>();
+
+            builder.Services.AddScoped<ListAssetsHandler>();
+            builder.Services.AddScoped<GetAssetHandler>();
+            builder.Services.AddScoped<CreateAssetHandler>();
+            builder.Services.AddScoped<ReplaceAssetHandler>();
+            builder.Services.AddScoped<DeleteAssetHandler>();
+
+            builder.Services.AddScoped<ListTemplatesHandler>();
+            builder.Services.AddScoped<GetTemplateHandler>();
+            builder.Services.AddScoped<CreateTemplateHandler>();
+            builder.Services.AddScoped<ReplaceTemplateHandler>();
+            builder.Services.AddScoped<DeleteTemplateHandler>();
+
+            builder.Services.AddScoped<QrExportService>();
+            builder.Services.AddScoped<GetByTemplateIdHandler>();
+            builder.Services.AddScoped<GetByOptionHandler>();
 
             builder.Services.AddControllers()
                 .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
-            // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
             builder.Services.AddOpenApi();
             builder.Services.AddSwaggerGen();
 
             var app = builder.Build();
 
-            // Configure the HTTP request pipeline.
+            await InitializeCatalogAsync(app.Services);
+
+            app.Use(async (context, next) =>
+            {
+                if (context.Request.Path.StartsWithSegments("/api/assets")
+                    && context.Request.ContentLength is > AssetRequestLimits.MaxRequestBytes)
+                {
+                    context.Response.StatusCode = StatusCodes.Status413PayloadTooLarge;
+                    return;
+                }
+
+                await next(context);
+            });
 
             app.MapOpenApi();
 
@@ -58,7 +104,22 @@ namespace Gufel.QrRender.Api
 
             app.MapControllers();
 
-            app.Run();
+            await app.RunAsync();
+        }
+
+        public static async Task InitializeCatalogAsync(IServiceProvider services)
+        {
+            var settings = services.GetRequiredService<StorageSettings>();
+            try
+            {
+                await using var scope = services.CreateAsyncScope();
+                var initializer = scope.ServiceProvider.GetRequiredService<CatalogInitializer>();
+                await initializer.InitializeAsync();
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException(StorageDiagnostics.DescribeStartupFailure(settings, ex));
+            }
         }
     }
 }

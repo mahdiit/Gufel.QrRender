@@ -55,7 +55,10 @@ See [docs/releasing.md](https://github.com/mahdiit/Gufel.QrRender/blob/master/do
 
 Run these commands from the repository root with the .NET 10 SDK and Docker installed.
 
+Provider tests run against isolated SQLite files and isolated PostgreSQL databases. Set `QRRENDER_TEST_POSTGRES` to an admin connection string for a PostgreSQL 18 test server (tests create and drop uniquely named `qrrender_test_*` databases and never target an operator database):
+
 ```sh
+export QRRENDER_TEST_POSTGRES="Host=127.0.0.1;Port=5432;Username=postgres;Password=postgres"
 dotnet build Gufel.QrRender.slnx -c Release
 dotnet test --solution Gufel.QrRender.slnx -c Release --no-build
 docker build -f Gufel.QrRender.Api/Dockerfile -t gufel-qrrender .
@@ -86,10 +89,39 @@ GET /QrCode?templateId=1&exportType=Png&payload=sample&level=M
 
 Omit `serviceType` (or send `"serviceType": null` in the POST body) to use the default. To select another backend explicitly, pass `serviceType=MagicNet` or `serviceType=Inkscape` in the query string, or `"serviceType": "MagicNet"` / `"serviceType": "Inkscape"` in the POST body. Inkscape requires `INKSCAPE_PATH`; both alternatives use their existing file-based helpers. See [docs/in-memory-export.md](docs/in-memory-export.md) for the cross-backend benchmark and fidelity comparison.
 
-## Sample:
-web api sample project found under folder: `Gufel.QrRender.Api`
+## Catalog storage and management
 
-console project found under folder: `Gufel.QrRender.SampleConsoleApp`
+The sample API stores templates, graphics and logos in a persistent database instead of relying only on embedded resources. On first startup it applies migrations and imports the shipped catalog once (29 templates, 389 graphics in 81 assets and 7 logos) transactionally; subsequent restarts preserve edits, deletions and even an emptied catalog.
+
+Set `Storage:Provider` in [appsettings.json](Gufel.QrRender.Api/appsettings.json) or override it with `Storage__Provider` at startup. Each API instance uses exactly one provider for management and rendering. Restart the API to switch providers. Data stays in its original database.
+
+- **SQLite** is the default. An empty `ConnectionStrings:QrRender` uses `qrrender.db` locally. The Docker image sets `ConnectionStrings__QrRender` to `Data Source=/data/qrrender.db`.
+- **PostgreSQL** is selected with `Storage__Provider=PostgreSql` and a connection string in `ConnectionStrings__QrRender`. Missing settings, unknown providers and initialization failures stop startup with redacted diagnostics.
+
+See [docs/catalog-storage.md](docs/catalog-storage.md) for configuration, migration commands, the initial import and backup/rollback procedures.
+
+### Management endpoints
+
+`/api/templates` and `/api/assets` expose JSON CRUD for presets, frame/ball graphics, complete 16-variant body styles and SVG/raster logos. Both existing `GET /QrCode` and `POST /QrCode` routes render from the same live catalog, so committed changes appear on the next request without restarting. There is no authentication scheme; restrict these management routes to a trusted management network at ingress before public deployment. See [docs/catalog-management.md](docs/catalog-management.md) for schemas, validation rules, examples, request limits and status codes.
+
+### Docker configurations
+
+The image supports both providers without rebuilding:
+
+```sh
+# SQLite with a persistent named volume mounted at /data
+docker compose -f docker-compose.sqlite.yml up --build
+
+# PostgreSQL 18 with external credentials supplied through the environment
+POSTGRES_PASSWORD='<secret>' docker compose -f docker-compose.postgresql.yml up --build
+```
+
+The PostgreSQL compose file stores no secrets and waits for the `postgres:18-trixie` service health check before starting the API. See [docs/catalog-storage.md](docs/catalog-storage.md) for backup and rollback steps.
+
+## Sample:
+web api sample project found under folder: `Gufel.QrRender.Api` (database-backed catalog, Docker compose examples and Inkscape/Magick.NET/SkiaSharp export)
+
+console project found under folder: `Gufel.QrRender.SampleConsoleApp` (standalone embedded-resource library usage)
 
 Before rendering your first QR code, choose and activate the license that matches your use case. The library is dual-licensed under GPLv3 or a commercial license; see [License.md](https://github.com/mahdiit/Gufel.QrRender/blob/master/License.md) for the full terms.
 Use `LicenseType.OpenSource` when your project is open-source and distributed under GPLv3-compatible terms, or `LicenseType.Commercial` with your commercial license key for closed-source or commercial applications.

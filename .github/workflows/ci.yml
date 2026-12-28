@@ -18,6 +18,22 @@ jobs:
   build-and-test:
     name: Build and test
     runs-on: ubuntu-latest
+    env:
+      QRRENDER_TEST_POSTGRES: "Host=127.0.0.1;Port=5432;Username=postgres;Password=postgres"
+    services:
+      postgres:
+        image: postgres:18-trixie
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -163,5 +179,12 @@ jobs:
           file: Gufel.QrRender.Api/Dockerfile
           platforms: linux/amd64
           push: false
+          load: true
+          tags: gufel-qrrender:smoke
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Run container smoke tests
+        if: steps.changes.outputs.run == 'true'
+        shell: pwsh
+        run: ./eng/Test-ContainerSmoke.ps1 -ImageTag gufel-qrrender:smoke -SkipBuild

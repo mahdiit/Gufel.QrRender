@@ -1,0 +1,18 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Gufel.QrRender.Api/Dockerfile
+    image: gufel-qrrender:local
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      Storage__Provider: Sqlite
+      ConnectionStrings__QrRender: "Data Source=/data/qrrender.db"
+      LICENSE_TYPE: ${LICENSE_TYPE:-OpenSource}
+      LICENSE_KEY: ${LICENSE_KEY:-}
+    volumes:
+      - qrrender-sqlite-data:/data
+
+volumes:
+  qrrender-sqlite-data:

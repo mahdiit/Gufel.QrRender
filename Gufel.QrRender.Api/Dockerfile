@@ -6,9 +6,12 @@ WORKDIR /app
 RUN apt-get update && \
     apt-get install -y --no-install-recommends inkscape && \
     rm -rf /var/lib/apt/lists/*
+RUN mkdir -p /data && chown $APP_UID:$APP_UID /data
 ENV INKSCAPE_PATH=/usr/bin/inkscape
 ENV LICENSE_TYPE=OpenSource
-ENV LICENSE_KEY=""
+ENV Storage__Provider=Sqlite
+ENV ConnectionStrings__QrRender="Data Source=/data/qrrender.db"
+VOLUME ["/data"]
 USER $APP_UID
 EXPOSE 8080
 EXPOSE 8081
@@ -18,7 +21,7 @@ EXPOSE 8081
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
-COPY global.json Directory.Build.props Directory.Packages.props ./
+COPY global.json Directory.Build.props Directory.Packages.props .editorconfig ./
 COPY ["Gufel.QrRender.Models/Gufel.QrRender.Models.csproj", "Gufel.QrRender.Models/"]
 COPY ["Gufel.QrRender.Providers/Gufel.QrRender.Providers.csproj", "Gufel.QrRender.Providers/"]
 COPY ["Gufel.QrRender.Inkscape/Gufel.QrRender.Inkscape.csproj", "Gufel.QrRender.Inkscape/"]
