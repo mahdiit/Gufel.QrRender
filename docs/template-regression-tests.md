@@ -67,23 +67,19 @@ saved artifact paths.
 
 ## Known decode failures
 
-Existing failures are tracked explicitly in
-`tests/Gufel.QrRender.Tests/TemplateRegression/known-decode-failures.json`. Each entry must reference an existing
-decode case (template ID, payload case, box size, exporter), record the observed decoded text, and give a reason.
-Known failures are reported as skipped tests with their metadata and reason; any unexpected failure fails the suite.
-If a tracked case starts decoding correctly, the test fails until the now-stale entry is removed. Missing templates,
-payload cases, or box sizes referenced by the file also fail validation.
+`tests/Gufel.QrRender.Tests/TemplateRegression/known-decode-failures.json` tracks any remaining accepted
+failures. It is currently empty: all 174 decode cases (29 templates x 3 payloads x 2 box sizes) pass.
 
-Current tracked failures with the default ZXing reader settings:
+Each entry must reference an existing decode case (template ID, payload case, box size, exporter), record the
+observed decoded text, and give a reason. Known failures would be reported as skipped tests with their metadata
+and reason; any unexpected failure fails the suite. If a tracked case starts decoding correctly, the test fails
+until the now-stale entry is removed. Missing templates, payload cases, or box sizes referenced by the file also
+fail validation.
 
-| Template | Payload case | Box size | Image dimensions | Exporter |
-|---|---|---:|---|---|
-| 5 (Twitter) | `dense` | 560 | 680×680 | SkiaSharp |
-| 7 (VK) | `dense` | 200 | 320×320 | SkiaSharp |
-| 7 (VK) | `dense` | 560 | 680×680 | SkiaSharp |
-
-These entries document existing behavior; fixing the underlying rendering or logo/template geometry should make the
-corresponding test pass and require removing the entry in the same reviewed change.
+The previous dense-payload failures for templates 5 (Twitter) and 7 (VK) were fixed by removing the allowlist
+entries rather than widening it: template 5 now uses a darker, contrast-compliant blue and template 7 draws the
+Instagram logo inside a white backing plate with 2-module padding. Their reviewed visual baselines were updated in
+the same change.
 
 ## Updating visual baselines (review required)
 

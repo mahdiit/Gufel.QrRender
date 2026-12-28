@@ -165,7 +165,9 @@ public static class RenderCatalogLoader
             Frame = ParseByte(template.FrameAsset.Key),
             Ball = ParseByte(template.BallAsset.Key),
             Body = template.BodyAsset is null ? (byte)0 : ParseByte(template.BodyAsset.Key),
-            Logo = template.LogoAsset?.Key
+            Logo = template.LogoAsset?.Key,
+            LogoBackground = template.LogoBackground,
+            LogoPadding = template.LogoPadding
         };
     }
 

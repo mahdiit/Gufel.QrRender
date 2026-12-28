@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.3.0
+
+### Added
+
+- [#73](https://github.com/mahdiit/Gufel.QrRender/issues/73) ? Added opt-in logo options on `QrRenderOption` (`LogoBackground` backing plate, module-based `LogoPadding` and configurable `LogoBoxRatio`), all defaulting to the previous SVG output, plus `QrRenderDiagnostics.Check(option, eccLevel, moduleCount)` warnings for low contrast, logos above 20%, logos with ECC below H, quiet zones below 4 modules, and small `BoxSize`. Templates 5 and 7 now configure the new logo options through the catalog API/EF Core storage, and the README documents logo + ECC H guidance.
+
+### Fixed
+
+- [#73](https://github.com/mahdiit/Gufel.QrRender/issues/73) ? Fixed the remaining dense-payload template decode failures: template 5 (Twitter) uses a contrast-compliant blue and template 7 (VK) renders the Instagram logo inside a white plate with 2-module padding. `known-decode-failures.json` is now empty and all 174 template decode cases pass; reviewed visual baselines for templates 5 and 7 were updated.
+
 ## 2.2.0
 
 ### Added

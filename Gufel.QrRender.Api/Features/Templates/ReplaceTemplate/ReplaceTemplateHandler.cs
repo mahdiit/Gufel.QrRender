@@ -43,6 +43,8 @@ public sealed class ReplaceTemplateHandler(CatalogDbContext db, TemplateWriteVal
         existing.BodyAssetKind = incoming.BodyAssetKind;
         existing.LogoAssetId = incoming.LogoAssetId;
         existing.LogoAssetKind = incoming.LogoAssetKind;
+        existing.LogoBackground = incoming.LogoBackground;
+        existing.LogoPadding = incoming.LogoPadding;
 
         try
         {

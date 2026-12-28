@@ -210,6 +210,9 @@ internal static class TemplateRegressionSupport
             Body = template.Body,
             QuietZoneModules = template.QuietZoneModules,
             Logo = template.Logo,
+            LogoBackground = template.LogoBackground,
+            LogoPadding = template.LogoPadding,
+            LogoBoxRatio = template.LogoBoxRatio,
             Colors = new QrColors
             {
                 Body = template.Colors.Body,

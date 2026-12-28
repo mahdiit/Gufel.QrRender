@@ -149,6 +149,8 @@ public sealed class CatalogInitializer(CatalogDbContext db)
             BodyColorGradient = template.BodyColorGradient,
             GradientOnEyes = template.GradientOnEyes,
             GradientType = template.GradientType,
+            LogoBackground = template.LogoBackground,
+            LogoPadding = template.LogoPadding,
             FrameAssetId = $"frame-{template.Frame}",
             FrameAssetKind = AssetKind.Frame,
             BallAssetId = $"ball-{template.Ball}",

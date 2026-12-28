@@ -101,6 +101,8 @@ public class ModelDefaultsTests
         Assert.Null(item.Logo);
         Assert.Null(item.Name);
         Assert.Null(item.BodyColorGradient);
+        Assert.Null(item.LogoBackground);
+        Assert.Null(item.LogoPadding);
     }
 
     [Fact]
@@ -115,7 +117,8 @@ public class ModelDefaultsTests
             nameof(TemplateDataItem.BackgroundColor),
             nameof(TemplateDataItem.Logo),
             nameof(TemplateDataItem.Name),
-            nameof(TemplateDataItem.BodyColorGradient)
+            nameof(TemplateDataItem.BodyColorGradient),
+            nameof(TemplateDataItem.LogoBackground)
         };
 
         foreach (var propertyName in propertyNames)

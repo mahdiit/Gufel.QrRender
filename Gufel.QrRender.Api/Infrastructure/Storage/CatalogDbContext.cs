@@ -54,6 +54,7 @@ public abstract class CatalogDbContext(DbContextOptions options) : DbContext(opt
             entity.Property(template => template.BallColor).HasMaxLength(32);
             entity.Property(template => template.BackgroundColor).HasMaxLength(32);
             entity.Property(template => template.BodyColorGradient).HasMaxLength(32);
+            entity.Property(template => template.LogoBackground).HasMaxLength(32);
             entity.Property(template => template.FrameAssetId).HasMaxLength(300);
             entity.Property(template => template.BallAssetId).HasMaxLength(300);
             entity.Property(template => template.BodyAssetId).HasMaxLength(300);
