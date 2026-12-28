@@ -3,11 +3,11 @@
 [![Test coverage](https://raw.githubusercontent.com/mahdiit/Gufel.QrRender/badges/badge_linecoverage.svg)](https://github.com/mahdiit/Gufel.QrRender/actions/workflows/ci.yml)
 
 
-Based on [`QRCoder`](https://github.com/Shane32/QRCoder) [`nuget`](https://www.nuget.org/packages/QRCoder) package, this package exports qrcode as high quality verctor svg format with customization and templates. SVG rendering and its embedded resources live in the core `Gufel.QrRender` package; PNG and PDF export are provided by optional `Gufel.QrRender.SkiaSharp`, `Gufel.QrRender.MagickNet`, and `Gufel.QrRender.Inkscape` packages.
+Based on [`QRCoder`](https://github.com/Shane32/QRCoder) [`nuget`](https://www.nuget.org/packages/QRCoder) package, this package exports qrcode as high quality vector svg format with customization and templates. SVG rendering and its embedded resources live in the core `Gufel.QrRender` package; PNG and PDF export are provided by optional `Gufel.QrRender.SkiaSharp`, `Gufel.QrRender.MagickNet`, and `Gufel.QrRender.Inkscape` packages.
 
 Choose from [29 predefined templates](https://github.com/mahdiit/Gufel.QrRender/blob/master/Asset/template.md) to render an SVG QR code.
 
-Version 2.0.0 requires .NET 10. SVG logos load with the core package. Raster logos (PNG, JPEG, GIF, BMP, WebP or TIFF) require the optional `Gufel.QrRender.MagickNet` package and its `MagickRasterLogoLoader`. Raster logos are resized to fit within 512 pixels on their longest side when embedded, and source images larger than 8192 pixels on either side are rejected.
+The packages require .NET 10 (since version 2.0.0). SVG logos load with the core package. Raster logos (PNG, JPEG, GIF, BMP, WebP or TIFF) require the optional `Gufel.QrRender.MagickNet` package and its `MagickRasterLogoLoader`. Raster logos are resized to fit within 512 pixels on their longest side when embedded, and source images larger than 8192 pixels on either side are rejected.
 
 | ![13](https://raw.githubusercontent.com/mahdiit/Gufel.QrRender/master/Asset/template/13.png)  | ![15](https://raw.githubusercontent.com/mahdiit/Gufel.QrRender/master/Asset/template/15.png) |
 |:---:|:--:|
@@ -138,7 +138,7 @@ LicenseManager.SetLicense(LicenseType.OpenSource);
 
 The license must be initialized before the first render call (`GetGraphic`).
 
-To start the creation of qrcode, you need qrcode data that can be generated using payload or simple text. reffer to QRCoder for more information. 
+To start the creation of qrcode, you need qrcode data that can be generated using payload or simple text. Refer to QRCoder for more information. 
 
 ```csharp
 using QRCoder;
@@ -154,7 +154,7 @@ services.AddSingleton<ILogoRepository, StaticLogoRepository>();
 services.AddSingleton<ILogoLoader, LogoLoader>();
 services.AddSingleton<IResourceRepository, StaticResourceRepository>();
 ```
-> note: default resource manger implemented and use static resource that embed in assembly file
+> note: the default resource manager uses static resources that are embedded in the assembly
 
 When rendering raster logos, add the `Gufel.QrRender.MagickNet` package and register its loader:
 
@@ -174,6 +174,8 @@ using Gufel.QrRender.Providers;
 using var svgRenderer = new SvgQrCode(app.GetRequiredService<IResourceRepository>());
 svgRenderer.SetQRCodeData(qrCodeData);
 ```
+> note: `SvgQrCode` takes ownership of the data passed to `SetQRCodeData`: disposing the renderer also disposes the `QRCodeData`. Use one `SvgQrCode` per QR code, do not share it between threads, and do not reuse its `QRCodeData` after the renderer is disposed. `StaticResourceRepository` and `LogoLoader` can be registered as singletons, as above.
+
 to complete creation of high quality vector qrcode you need to pass [options](https://github.com/mahdiit/Gufel.QrRender/blob/master/Asset/graphics.md) or template. simple way is predefined template. 
 see [template list](https://github.com/mahdiit/Gufel.QrRender/blob/master/Asset/template.md)
 ```csharp
@@ -300,9 +302,9 @@ there are 3 helpers for converting svg content to pdf or png and each of them ha
 
 
 ### Inkscape Cli
-for setting inkscape paramater see [official inkscape documentation](https://inkscape.org/doc/inkscape-man.html)
+for setting inkscape parameters see [official inkscape documentation](https://inkscape.org/doc/inkscape-man.html)
 
-for working with inkscape, first install Inkscape in os or docker image and then pass execlutable file to helper service:
+for working with inkscape, first install Inkscape in os or docker image and then pass the executable file to the helper service:
 ```csharp
 // Windows 
 // C:\Program Files\Inkscape\bin\inkscape.exe
