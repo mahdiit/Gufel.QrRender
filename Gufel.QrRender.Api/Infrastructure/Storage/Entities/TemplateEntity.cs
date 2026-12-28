@@ -47,4 +47,8 @@ public sealed class TemplateEntity
     public AssetKind? LogoAssetKind { get; set; }
 
     public AssetEntity? LogoAsset { get; set; }
+
+    public string? LogoBackground { get; set; }
+
+    public double? LogoPadding { get; set; }
 }

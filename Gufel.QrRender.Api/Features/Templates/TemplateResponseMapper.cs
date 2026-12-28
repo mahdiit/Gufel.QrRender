@@ -22,6 +22,8 @@ public static class TemplateResponseMapper
             Ball = ParseByteKey(template.BallAssetId, "ball-"),
             Body = template.BodyAssetId is null ? 0 : ParseByteKey(template.BodyAssetId, "body-"),
             Logo = template.LogoAssetId is null ? null : StripPrefix(template.LogoAssetId, "logo-"),
+            LogoBackground = template.LogoBackground,
+            LogoPadding = template.LogoPadding,
             BodyColorGradient = template.BodyColorGradient,
             GradientOnEyes = template.GradientOnEyes,
             GradientType = template.GradientType

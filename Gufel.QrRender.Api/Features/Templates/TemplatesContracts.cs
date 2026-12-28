@@ -28,6 +28,10 @@ public sealed record TemplateResponse
 
     public string? Logo { get; init; }
 
+    public string? LogoBackground { get; init; }
+
+    public double? LogoPadding { get; init; }
+
     public string? BodyColorGradient { get; init; }
 
     public int? GradientOnEyes { get; init; }
@@ -60,6 +64,10 @@ public sealed record TemplateWriteRequest
     public int? Body { get; init; }
 
     public string? Logo { get; init; }
+
+    public string? LogoBackground { get; init; }
+
+    public double? LogoPadding { get; init; }
 
     public string? BodyColorGradient { get; init; }
 

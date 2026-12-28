@@ -238,6 +238,49 @@ var option = new QrRenderOption(boxSize) { QuietZone = legacyMargin };
 
 `GetGraphic` still returns the requested `BoxSize` (excluding the quiet zone), while the SVG `width`, `height` and `viewBox` include both resolved margins. Use `ResolveQuietZone(moduleCount)` and `ResolveViewWidth(moduleCount)` to predict the geometry after encoding. Templates use `QuietZonePixel` for explicit pixel margins (all built-in presets set it) or `QuietZoneModules` for a module-based margin; see [Asset/template.md](Asset/template.md).
 
+## Logos and scannability
+
+A logo covers data modules in the center of the QR code, so pair every logo with error correction level `H` (`QRCodeGenerator.ECCLevel.H`) to leave enough recovery capacity for scanners:
+
+```csharp
+using Gufel.QrRender.Models;
+using Gufel.QrRender.Providers;
+using QRCoder;
+
+using var qrCodeData = QRCodeGenerator.GenerateQrCode(payload, QRCodeGenerator.ECCLevel.H);
+```
+
+Logo placement is unchanged by default: the logo footprint is centered at 20% of `BoxSize` (`LogoBoxRatio = 0.20`) with no backing plate. To improve contrast around the logo, opt into a backing plate and module-based padding. Padding shrinks the artwork inside the same footprint, and the plate fills the full footprint behind it:
+
+```csharp
+var option = new QrRenderOption(512)
+{
+    Logo = logo,
+    LogoBoxRatio = 0.20,            // default; keep at or below 20%
+    LogoPadding = 1,                // opt-in padding per side, in modules
+    LogoBackground = Color.White    // opt-in backing plate
+};
+```
+
+When `LogoPadding` is `0` and `LogoBackground` is `null`, the rendered SVG is identical to previous versions. Built-in templates 5 (Twitter) and 7 (VK) opt into an accessible blue and a white logo plate with 2-module padding so dense payloads decode reliably at ECC `M` as well.
+
+Use `QrRenderDiagnostics.Check` to audit a configuration before rendering. Diagnostics are warnings only; they never throw for aesthetic choices or alter the SVG:
+
+```csharp
+var moduleCount = qrCodeData.ModuleMatrix.Count - 8; // pass when QuietZone is set in pixels
+var diagnostics = QrRenderDiagnostics.Check(option, QRCodeGenerator.ECCLevel.H, moduleCount);
+foreach (var diagnostic in diagnostics)
+    Console.WriteLine($"{diagnostic.Issue}: {diagnostic.Message}");
+```
+
+The diagnostics report:
+
+- module contrast below `3:1` against the background (including gradient stops),
+- a logo footprint above `20%` of `BoxSize` (`LogoBoxRatio > 0.20`),
+- a logo combined with error correction below `H`,
+- a quiet zone below `4` modules (module count is needed to resolve an explicit pixel `QuietZone`),
+- a `BoxSize` below `128` pixels.
+
 ## Convert Helper
 there are 3 helpers for converting svg content to pdf or png and each of them has pros and cons and there is a commercial library that can help. in this library use a free/open source and fast solution. Each helper lives in its optional package: `Gufel.QrRender.SkiaSharp` (`SkiaSharpExport`), `Gufel.QrRender.MagickNet` (`MagickNetExport`), and `Gufel.QrRender.Inkscape` (`InkscapeExportBuilder`). Install the package for the backend you use; the namespaces shown below are unchanged. See [docs/package-split.md](docs/package-split.md) for the migration guide.
 

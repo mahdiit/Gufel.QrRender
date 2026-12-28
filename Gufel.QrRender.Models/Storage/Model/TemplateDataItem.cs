@@ -13,6 +13,8 @@ public record TemplateDataItem
     public byte Ball { get; init; }
     public byte Body { get; init; }
     public string? Logo { get; init; }
+    public string? LogoBackground { get; init; }
+    public double? LogoPadding { get; init; }
     public string? Name { get; init; }
     public string? BodyColorGradient { get; init; }
     public byte? GradientOnEyes { get; init; }

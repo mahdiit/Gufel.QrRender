@@ -15,7 +15,6 @@ public sealed class SvgQrCode : AbstractQRCode, IDisposable
     private const string LinearGradientSvg = "<defs><linearGradient gradientTransform=\"rotate(90)\" id=\"grad-{2}\"><stop offset=\"5%\" stop-color=\"{0}\"{3} /><stop offset=\"95%\" stop-color=\"{1}\"{4} /></linearGradient>";
     private const string RadialGradientSvg = "<defs><radialGradient id=\"grad-{2}\"><stop offset=\"5%\" stop-color=\"{0}\"{3} /><stop offset=\"95%\" stop-color=\"{1}\"{4} /></radialGradient>";
     private const string GradientMaskPixel = "<rect x=\"0\" y=\"0\" width=\"{0}\" height=\"{1}\" fill=\"url(#grad-{2})\" mask=\"url(#gmask-{2})\" />";
-    private const double LogoBoxRatio = 0.20;
     private static readonly CompositeFormat LogoHolderFormat = CompositeFormat.Parse(LogoHolder);
     private static readonly CompositeFormat GradientMaskPixelFormat = CompositeFormat.Parse(GradientMaskPixel);
     private static readonly CompositeFormat GraphicRotateColorFormat = CompositeFormat.Parse(GraphicRotateColor);
@@ -135,19 +134,37 @@ public sealed class SvgQrCode : AbstractQRCode, IDisposable
             svgFile.AppendLine(string.Format(CultureInfo.InvariantCulture, GradientMaskPixelFormat, boxSize, boxSize, renderId));
         }
 
-        CreateLogo(option, svgFile, renderId);
+        CreateLogo(option, svgFile, renderId, pixelsPerModule);
 
         svgFile.AppendLine("</g></svg>");
 
         return (svgFile.ToString(), boxSize);
     }
 
-    private static void CreateLogo(QrRenderOption option, StringBuilder svgFile, string renderId)
+    private static void CreateLogo(
+        QrRenderOption option,
+        StringBuilder svgFile,
+        string renderId,
+        double pixelsPerModule)
     {
         if (option.Logo == null) return;
 
         var logo = option.Logo;
-        var logoBoxSize = option.BoxSize * LogoBoxRatio;
+        var logoBoxSize = option.BoxSize * option.LogoBoxRatio;
+        var padding = option.LogoPadding * pixelsPerModule;
+        var logoContentSize = logoBoxSize - padding * 2;
+        if (logoContentSize <= 0)
+            throw new ArgumentOutOfRangeException(nameof(option), option.LogoPadding,
+                string.Create(CultureInfo.InvariantCulture,
+                    $"LogoPadding {option.LogoPadding} modules leaves no room for the logo inside the {option.LogoBoxRatio} logo box."));
+
+        if (option.LogoBackground is { } plateColor)
+        {
+            var platePosition = (option.BoxSize - logoBoxSize) / 2;
+            svgFile.AppendLine(string.Create(CultureInfo.InvariantCulture,
+                $"<rect x=\"{platePosition}\" y=\"{platePosition}\" width=\"{logoBoxSize}\" height=\"{logoBoxSize}\" fill=\"{plateColor.ToHtmlRgb()}\"{OpacityAttribute(plateColor, "fill-opacity")} />"));
+        }
+
         if (logo.IsSvg)
         {
             var logoSize = logo.LogoSize;
@@ -158,8 +175,8 @@ public sealed class SvgQrCode : AbstractQRCode, IDisposable
                         $"Logo dimensions must be finite and positive, but were {logoSize.Width} x {logoSize.Height}."),
                     nameof(option));
 
-            var pos = (option.BoxSize - logoBoxSize) / 2;
-            var scaleSize = logoBoxSize / logoSize.Width;
+            var pos = (option.BoxSize - logoContentSize) / 2;
+            var scaleSize = logoContentSize / logoSize.Width;
             svgFile.AppendLine(PositionGraphic(pos, pos, scaleSize, logo.Data));
             return;
         }
@@ -167,9 +184,9 @@ public sealed class SvgQrCode : AbstractQRCode, IDisposable
         var sourceWidth = logo.LogoSize.Width;
         var sourceHeight = logo.LogoSize.Height;
         var hasValidSize = sourceWidth > 0 && sourceHeight > 0;
-        var scale = hasValidSize ? logoBoxSize / Math.Max(sourceWidth, sourceHeight) : 1;
-        var logoWidth = hasValidSize ? sourceWidth * scale : logoBoxSize;
-        var logoHeight = hasValidSize ? sourceHeight * scale : logoBoxSize;
+        var scale = hasValidSize ? logoContentSize / Math.Max(sourceWidth, sourceHeight) : 1;
+        var logoWidth = hasValidSize ? sourceWidth * scale : logoContentSize;
+        var logoHeight = hasValidSize ? sourceHeight * scale : logoContentSize;
         var x = (option.BoxSize - logoWidth) / 2;
         var y = (option.BoxSize - logoHeight) / 2;
 

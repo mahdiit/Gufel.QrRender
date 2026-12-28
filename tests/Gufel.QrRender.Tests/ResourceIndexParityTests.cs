@@ -180,6 +180,11 @@ public class ResourceIndexParityTests
             else if (template.QuietZoneModules is >= 0)
                 result.QuietZoneModules = template.QuietZoneModules.Value;
 
+            if (!string.IsNullOrEmpty(template.LogoBackground))
+                result.LogoBackground = template.LogoBackground.FromHtml();
+            if (template.LogoPadding is { } logoPadding)
+                result.LogoPadding = logoPadding;
+
             if (string.IsNullOrEmpty(template.Logo))
                 return result;
 

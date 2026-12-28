@@ -37,6 +37,10 @@ public sealed class TemplateWriteValidator(CatalogDbContext db)
         ValidateColor(request.FrameColor, "frameColor", errors);
         ValidateColor(request.BallColor, "ballColor", errors);
         ValidateColor(request.BackgroundColor, "backgroundColor", errors);
+        ValidateOptionalColor(request.LogoBackground, "logoBackground", errors);
+
+        if (request.LogoPadding is { } logoPadding && (!double.IsFinite(logoPadding) || logoPadding < 0))
+            errors["logoPadding"] = ["Logo padding must be finite and zero or greater."];
 
         var hasGradientColor = !string.IsNullOrWhiteSpace(request.BodyColorGradient);
         if (hasGradientColor)
@@ -135,6 +139,14 @@ public sealed class TemplateWriteValidator(CatalogDbContext db)
             errors[field] = ["Color must be a 3- or 6-digit hexadecimal HTML color."];
     }
 
+    private static void ValidateOptionalColor(string? value, string field, Dictionary<string, string[]> errors)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return;
+        if (!ColorPattern.IsMatch(value))
+            errors[field] = ["Color must be a 3- or 6-digit hexadecimal HTML color."];
+    }
+
     private static TemplateEntity BuildEntity(
         TemplateWriteRequest request,
         int frame,
@@ -157,6 +169,8 @@ public sealed class TemplateWriteValidator(CatalogDbContext db)
                 : request.BodyColorGradient,
             GradientOnEyes = request.GradientOnEyes is null ? null : (byte)request.GradientOnEyes.Value,
             GradientType = request.GradientType is null ? null : (byte)request.GradientType.Value,
+            LogoBackground = string.IsNullOrWhiteSpace(request.LogoBackground) ? null : request.LogoBackground,
+            LogoPadding = request.LogoPadding,
             FrameAssetId = $"frame-{frame}",
             FrameAssetKind = AssetKind.Frame,
             BallAssetId = $"ball-{ball}",

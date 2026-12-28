@@ -173,7 +173,7 @@ SVG uploads allowlist elements, attributes, paint and transform functions; DTDs,
 
 ## Template payloads
 
-Template JSON keeps the existing `TemplateDataItem` fields:
+Template JSON supports the following fields:
 
 | Field | Rules |
 | --- | --- |
@@ -184,6 +184,8 @@ Template JSON keeps the existing `TemplateDataItem` fields:
 | `frame`, `ball` | byte keys (`0`–`255`) referencing existing `Frame`/`Ball` assets |
 | `body` | `0` for plain body, or a key referencing an existing complete `Body` asset |
 | `logo` | optional simple logo file name; omit or send `null`/blank to clear |
+| `logoBackground` | optional 3- or 6-digit hex color for a backing plate behind the logo; `null`/blank disables the plate |
+| `logoPadding` | optional finite number `>= 0`; module-based padding per side inside the logo footprint |
 | `bodyColorGradient` | optional hex gradient color; required when `gradientType` is `1` or `2` |
 | `gradientType` | `null`, `0` (solid), `1` (linear), `2` (radial) |
 | `gradientOnEyes` | `null`, `0` or `1` |
@@ -273,7 +275,7 @@ Body `0` needs no body asset and the omitted logo needs no logo asset.
 | `200` | List/detail returned |
 | `201` | Asset or template created; `Location` points at the detail URL |
 | `204` | Replace or delete succeeded |
-| `400` | Validation failure (`ValidationProblemDetails` with field-specific keys such as `id`, `graphics[0].graphicData`, `logo.mediaType`, `code`, `frame`, `bodyColorGradient`) or invalid render input |
+| `400` | Validation failure (`ValidationProblemDetails` with field-specific keys such as `id`, `graphics[0].graphicData`, `logo.mediaType`, `code`, `frame`, `bodyColorGradient`, `logoBackground`, `logoPadding`) or invalid render input |
 | `404` | Asset/template absent, adapter route absent, or missing Inkscape configuration (`INKSCAPE_PATH`) |
 | `409` | Duplicate create, referenced asset deletion, or database unique/foreign-key race |
 | `413` | Request body exceeds the 2 MiB limit |

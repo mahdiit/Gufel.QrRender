@@ -37,6 +37,8 @@ public record TemplateDataItem
     public byte Ball { get; init; }
     public byte Body { get; init; }
     public string? Logo { get; init; }
+    public string? LogoBackground { get; init; }
+    public double? LogoPadding { get; init; }
     public string? Name { get; init; }
     public string? BodyColorGradient { get; init; }
     public byte? GradientOnEyes { get; init; }
@@ -67,6 +69,8 @@ sample template
 
 colors in all configs are stored as html colors, and there is also logo property 
 this resolve by logo storage, default static logo storage reads files from physical path.
+
+`LogoBackground` (optional hex color) draws a backing plate behind the logo and `LogoPadding` (optional number of QR modules per side) shrinks the logo artwork inside the same 20% footprint. Both are opt-in; omit them to keep the previous output. Pair logos with ECC level `H` for reliable scanning.
 
 Raster logos (PNG, JPEG, GIF, BMP, WebP, or TIFF) are resized to fit within 512 pixels on their longest side before being embedded, preserving their aspect ratio. Source images larger than 8192 pixels on either side are rejected to avoid excessive decoding memory and SVG size.
 
