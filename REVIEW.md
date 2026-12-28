@@ -1,5 +1,9 @@
 # Gufel.QrRender — Code, Correctness & Performance Review
 
+> **Historical document.** It describes the code as it was on 2026-12-13, before version 1.0.1. Most findings have been
+> fixed since then: the *Status* column of the [findings index](#findings-index) says in which version, taken from
+> [CHANGELOG.md](CHANGELOG.md). The text below the index was not updated.
+
 > **Review date:** 2026-12-13
 > **Scope:** entire repository — `Gufel.QrRender.Models`, `Gufel.QrRender.Providers`, both samples, embedded resources, packaging, documentation.
 > **Method:** full source read + build + runtime probes (render, XML parse, Skia/Magick export, ZXing decode, culture matrix, BenchmarkDotNet-style timing).
@@ -30,48 +34,48 @@
 
 ### Findings index
 
-| ID | Severity | Finding | File |
-|---|---|---|---|
-| B01 | P0 | Malformed SVG when gradient type set without gradient colour | `SvgQrCode.cs:61-91` |
-| B02 | P0 | QR content overflows viewport → clipped, unscannable | `SvgQrCode.cs:47-56`, `QrRenderOption.cs:15` |
-| B03 | P0 | Raster logos: undeclared `xlink`, wrong size, stretched | `SvgQrCode.cs:16,100-115` |
-| B04 | P0 | Culture-dependent SVG (logos misplaced/broken on fa-IR, de-DE) | `SvgQrCode.cs:109,113` |
-| B05 | P0 | Body style `2` circle is offset and overflows its cell → template 15 unscannable | `Resources/GraphicData.json` |
-| B06 | P0 | Default 25 % logo breaks scanning (templates 6, 15) | `SvgQrCode.cs:104` |
-| B07 | P0 | Expired commercial licence accepted; expiry never re-checked | `LicenseManager.cs:38,51` |
-| B08 | P1 | O(n) graphic lookup per dark module (369 items × 13,668 modules) | `StaticResourceRepository.cs:24` |
-| B09 | P1 | Template + logo re-parsed/re-encoded on every render | `StaticResourceRepository.cs:43-74`, `LogoLoader.cs:92` |
-| B10 | P1 | XXE/DoS: SVG logo parsing accepts DTD/entities | `LogoLoader.cs:55-56` |
-| B11 | P1 | `viewBox` parsing rejects valid SVGs; non-zero origin offsets logo | `LogoLoader.cs:62-80` |
-| B12 | P1 | `StaticLogoRepository` can return `null`, always claims `IsSvg` | `StaticLogoRepository.cs:7-10` |
-| B13 | P1 | Custom template without `QuietZonePixel` gets quiet zone `0` | `StaticResourceRepository.cs:72` |
-| B14 | P1 | Known vulnerable packages (ImageSharp 3.1.11, Magick.NET 14.9.0) | `Providers.csproj` |
-| B15 | P1 | Core package forces ~100 MB of native dependencies | `Providers.csproj` |
-| B16 | P1 | `System.Drawing.Common` contradicts cross-platform claim; unused deps | `Models.csproj`, `ColorExtenstion.cs:9` |
-| B17 | P1 | Sample Web API always throws: `wwwroot/_temp` does not exist | `QrCodeController.cs:90` |
-| B18 | P1 | Duplicate `grad`/`gmask` IDs when multiple QRs are inlined | `SvgQrCode.cs:17-19` |
-| B19 | P1 | `LogoSize = 0` → `scale(Infinity)` | `SvgQrCode.cs:108` |
-| B20 | P1 | `BoxSize <= 0` / negative `QuietZone` not validated | `QrRenderOption.cs:7-9` |
-| B21 | P1 | Generic `Exception` for bad IDs; range validation only in the sample | `StaticResourceRepository.cs:29,38` |
-| B22 | P2 | Missing `viewBox`, `role`, `<title>` | `SvgQrCode.cs:56` |
-| B23 | P2 | `shape-rendering="crispEdges"` on root degrades curved eyes | `SvgQrCode.cs:56` |
-| B24 | P2 | `ColorExtenstion` typo; alpha dropped; no `TryFromHtml` | `ColorExtenstion.cs` |
-| B25 | P2 | Quiet zone is pixels, computed from ctor arg not final `BoxSize` | `QrRenderOption.cs:9` |
-| B26 | P2 | Confusing gradient API (`BackgroundType` is body fill, `HasGradient` is eyes) | Models |
-| B27 | P2 | `Body = 0` magic number for "plain square" | Models |
-| B28 | P2 | ~20 `CS8618` warnings from non-nullable model properties | Models |
-| B29 | P2 | Redundant `IDisposable`; no null check; undocumented data ownership | `SvgQrCode.cs:11-13` |
-| B30 | P2 | JSON deserialization with `!` and generic exceptions | `StaticResourceRepository.cs` |
-| B31 | P2 | Skia export: null `Picture` dereference, double allocation, PDF page size | `SkiaSharpExport.cs` |
-| B32 | P2 | Inkscape builder: string args, no cancellation, missing enum values | `InkscapeExportBuilder.cs` |
-| B33 | P2 | Raster logos embedded at full resolution → huge SVGs | `LogoLoader.cs:15-33` |
-| B34 | P2 | Packaging: pack-on-build, no XML docs, no SourceLink, net9.0 only | `Providers.csproj` |
-| B35 | P2 | Stale resx entries shipped (`Name1`, `Color1`, `Bitmap1`, `Icon1`) | `Resources.resx` |
-| B36 | P2 | README: 20 vs 19 templates; missing install + licence activation | `README.md` |
-| B37 | P2 | Docs/behaviour mismatch for `QuietZonePixel`; typos | `Asset/*.md` |
-| B38 | P2 | Sample API: temp files never deleted, timestamp collisions, no cancellation, no 400s | `QrCodeController.cs` |
-| B39 | P2 | Docker final image runs as root; +500 MB Inkscape | `Dockerfile` |
-| B40 | P2 | No CI, tests, benchmarks, CHANGELOG, SECURITY, CONTRIBUTING, `.editorconfig` | repo |
+| ID | Severity | Finding | File | Status in 2.3.0 |
+|---|---|---|---|---|
+| B01 | P0 | Malformed SVG when gradient type set without gradient colour | `SvgQrCode.cs:61-91` | Fixed in 1.0.1 |
+| B02 | P0 | QR content overflows viewport → clipped, unscannable | `SvgQrCode.cs:47-56`, `QrRenderOption.cs:15` | Fixed in 1.0.2 |
+| B03 | P0 | Raster logos: undeclared `xlink`, wrong size, stretched | `SvgQrCode.cs:16,100-115` | Fixed in 2.0.1 |
+| B04 | P0 | Culture-dependent SVG (logos misplaced/broken on fa-IR, de-DE) | `SvgQrCode.cs:109,113` | Fixed in 2.0.2 |
+| B05 | P0 | Body style `2` circle is offset and overflows its cell → template 15 unscannable | `Resources/GraphicData.json` | Fixed in 2.0.3 |
+| B06 | P0 | Default 25 % logo breaks scanning (templates 6, 15) | `SvgQrCode.cs:104` | Fixed in 2.0.4 |
+| B07 | P0 | Expired commercial licence accepted; expiry never re-checked | `LicenseManager.cs:38,51` | Fixed in 2.0.5 |
+| B08 | P1 | O(n) graphic lookup per dark module (369 items × 13,668 modules) | `StaticResourceRepository.cs:24` | Fixed in 2.0.6 |
+| B09 | P1 | Template + logo re-parsed/re-encoded on every render | `StaticResourceRepository.cs:43-74`, `LogoLoader.cs:92` | Fixed in 2.0.7 |
+| B10 | P1 | XXE/DoS: SVG logo parsing accepts DTD/entities | `LogoLoader.cs:55-56` | Fixed in 2.0.8 |
+| B11 | P1 | `viewBox` parsing rejects valid SVGs; non-zero origin offsets logo | `LogoLoader.cs:62-80` | Fixed in 2.0.9 |
+| B12 | P1 | `StaticLogoRepository` can return `null`, always claims `IsSvg` | `StaticLogoRepository.cs:7-10` | Fixed in 2.0.10 |
+| B13 | P1 | Custom template without `QuietZonePixel` gets quiet zone `0` | `StaticResourceRepository.cs:72` | Fixed in 2.0.11 |
+| B14 | P1 | Known vulnerable packages (ImageSharp 3.1.11, Magick.NET 14.9.0) | `Providers.csproj` | Fixed in 2.0.0 |
+| B15 | P1 | Core package forces ~100 MB of native dependencies | `Providers.csproj` | Fixed in 2.1.0 |
+| B16 | P1 | `System.Drawing.Common` contradicts cross-platform claim; unused deps | `Models.csproj`, `ColorExtenstion.cs:9` | Fixed: `System.Drawing.Common` is no longer referenced |
+| B17 | P1 | Sample Web API always throws: `wwwroot/_temp` does not exist | `QrCodeController.cs:90` | Fixed in 2.0.0 |
+| B18 | P1 | Duplicate `grad`/`gmask` IDs when multiple QRs are inlined | `SvgQrCode.cs:17-19` | Fixed in 2.0.12 |
+| B19 | P1 | `LogoSize = 0` → `scale(Infinity)` | `SvgQrCode.cs:108` | Fixed in 2.0.15 |
+| B20 | P1 | `BoxSize <= 0` / negative `QuietZone` not validated | `QrRenderOption.cs:7-9` | Fixed in 2.0.15 |
+| B21 | P1 | Generic `Exception` for bad IDs; range validation only in the sample | `StaticResourceRepository.cs:29,38` | Fixed in 2.0.15 |
+| B22 | P2 | Missing `viewBox`, `role`, `<title>` | `SvgQrCode.cs:56` | Fixed in 2.0.18 |
+| B23 | P2 | `shape-rendering="crispEdges"` on root degrades curved eyes | `SvgQrCode.cs:56` | Fixed in 2.0.27 |
+| B24 | P2 | `ColorExtenstion` typo; alpha dropped; no `TryFromHtml` | `ColorExtenstion.cs` | Partly: alpha kept since 2.0.18; class name and `TryFromHtml` open |
+| B25 | P2 | Quiet zone is pixels, computed from ctor arg not final `BoxSize` | `QrRenderOption.cs:9` | Fixed in 2.0.18 |
+| B26 | P2 | Confusing gradient API (`BackgroundType` is body fill, `HasGradient` is eyes) | Models | Open |
+| B27 | P2 | `Body = 0` magic number for "plain square" | Models | Open |
+| B28 | P2 | ~20 `CS8618` warnings from non-nullable model properties | Models | Fixed in 2.0.21 |
+| B29 | P2 | Redundant `IDisposable`; no null check; undocumented data ownership | `SvgQrCode.cs:11-13` | Partly: null check since 2.0.21; ownership not documented |
+| B30 | P2 | JSON deserialization with `!` and generic exceptions | `StaticResourceRepository.cs` | Not checked |
+| B31 | P2 | Skia export: null `Picture` dereference, double allocation, PDF page size | `SkiaSharpExport.cs` | Fixed in 2.0.24, except the PDF page size (not checked) |
+| B32 | P2 | Inkscape builder: string args, no cancellation, missing enum values | `InkscapeExportBuilder.cs` | Partly: argument tokens since 2.0.24; rest not checked |
+| B33 | P2 | Raster logos embedded at full resolution → huge SVGs | `LogoLoader.cs:15-33` | Fixed in 2.0.27 |
+| B34 | P2 | Packaging: pack-on-build, no XML docs, no SourceLink, net9.0 only | `Providers.csproj` | Partly: .NET 10 since 2.0.0; still packs on build, no SourceLink |
+| B35 | P2 | Stale resx entries shipped (`Name1`, `Color1`, `Bitmap1`, `Icon1`) | `Resources.resx` | Open |
+| B36 | P2 | README: 20 vs 19 templates; missing install + licence activation | `README.md` | Fixed in 2.0.24 |
+| B37 | P2 | Docs/behaviour mismatch for `QuietZonePixel`; typos | `Asset/*.md` | Fixed in 2.0.27 |
+| B38 | P2 | Sample API: temp files never deleted, timestamp collisions, no cancellation, no 400s | `QrCodeController.cs` | Partly: temp files and names since 2.0.0; rest not checked |
+| B39 | P2 | Docker final image runs as root; +500 MB Inkscape | `Dockerfile` | Partly: non-root since 2.0.0; image size not checked |
+| B40 | P2 | No CI, tests, benchmarks, CHANGELOG, SECURITY, CONTRIBUTING, `.editorconfig` | repo | Partly: CI, tests, benchmarks, CHANGELOG and `.editorconfig` added; SECURITY and CONTRIBUTING open |
 
 ---
 

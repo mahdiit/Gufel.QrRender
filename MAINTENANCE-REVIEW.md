@@ -1,5 +1,9 @@
 # Is Gufel.QrRender worth maintaining?
 
+> **Historical document.** Several recommendations below were carried out after this review, among them the resource
+> index, reusable SVG shapes, module-based quiet zones, in-memory SkiaSharp export, the split packages and the scan
+> tests. See [CHANGELOG.md](CHANGELOG.md), versions 2.0.28 to 2.2.0.
+
 Reviewed on 13 December 2026 against the working tree including templates 20–29.
 
 **Keep Gufel.QrRender if the app needs distinctive QR designs, reusable brand templates, or consistent print and screen exports.** For a standard QR generator, use QRCoder directly. For a browser-only designer with a few common styles, start with QR Code Styling.
