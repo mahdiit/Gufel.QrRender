@@ -31,6 +31,7 @@
             <Sources>
               <Exclude>
                 <Source>.*[\\/]Gufel\.QrRender\.Api[\\/]Program\.cs$</Source>
+                <Source>.*[\\/]Gufel\.QrRender\.Api[\\/]Infrastructure[\\/]Storage[\\/]Migrations[\\/].*$</Source>
                 <Source>.*[\\/](bin|obj)[\\/].*$</Source>
                 <Source>.*[\\/]Resources\.Designer\.cs$</Source>
               </Exclude>

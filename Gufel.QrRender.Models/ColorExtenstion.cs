@@ -7,6 +7,9 @@ public static class ColorExtenstion
 {
     public static Color FromHtml(this string hexFormat)
     {
+        if (hexFormat is { Length: 3 or 6 } && hexFormat.All(Uri.IsHexDigit))
+            hexFormat = "#" + hexFormat;
+
         return ColorTranslator.FromHtml(hexFormat);
     }
 

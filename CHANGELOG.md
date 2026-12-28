@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.0
+
+### Added
+
+- [#71](https://github.com/mahdiit/Gufel.QrRender/issues/71) — Added EF Core catalog storage with SQLite and PostgreSQL provider selection, migrations, and one-time import of the 29 built-in templates, 389 graphics, and 7 logos. Added `/api/templates` and `/api/assets` list, detail, create, replace, and delete endpoints with validation, reference protection, and conflict handling; `GET /QrCode` and `POST /QrCode` now resolve templates and assets from the live catalog while preserving existing render contracts. Added persistent Docker configurations, container smoke tests, catalog management and storage documentation, and moved all API integration tests into the new `Gufel.QrRender.IntegrationTests` project, with SQLite and PostgreSQL test coverage wired into CI and release workflows.
+
 ## 2.1.2
 
 ### Changed

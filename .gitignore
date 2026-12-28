@@ -365,3 +365,7 @@ FodyWeavers.xsd
 
 # Local ReportGenerator output
 coverage/
+
+# Local API catalog and SQLite sidecars
+qrrender.db
+qrrender.db-*
