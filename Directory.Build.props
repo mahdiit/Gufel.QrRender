@@ -3,7 +3,7 @@
     <Version>2.3.0</Version>
     <Authors>mahdiit</Authors>
     <RepositoryUrl>https://github.com/mahdiit/Gufel.QrRender</RepositoryUrl>
-    <PackageLicenseFile>License.md</PackageLicenseFile>
+    <PackageLicenseFile>LICENSE</PackageLicenseFile>
     <PackageRequireLicenseAcceptance>true</PackageRequireLicenseAcceptance>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
@@ -17,7 +17,8 @@
   </Target>
 
   <ItemGroup>
-    <None Include="$(MSBuildThisFileDirectory)License.md" Pack="true" PackagePath="/" />
+    <None Include="$(MSBuildThisFileDirectory)LICENSE" Pack="true" PackagePath="/" />
+    <None Include="$(MSBuildThisFileDirectory)COMMERCIAL-LICENSE.md" Pack="true" PackagePath="/" />
     <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
 </Project>
