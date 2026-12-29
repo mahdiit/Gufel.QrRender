@@ -123,8 +123,9 @@ web api sample project found under folder: `Gufel.QrRender.Api` (database-backed
 
 console project found under folder: `Gufel.QrRender.SampleConsoleApp` (standalone embedded-resource library usage)
 
-Before rendering your first QR code, choose and activate the license that matches your use case. The library is dual-licensed under GPLv3 or a commercial license; see [License.md](https://github.com/mahdiit/Gufel.QrRender/blob/master/License.md) for the full terms.
-Use `LicenseType.OpenSource` when your project is open-source and distributed under GPLv3-compatible terms, or `LicenseType.Commercial` with your commercial license key for closed-source or commercial applications.
+Before rendering your first QR code, choose and activate the license that matches your use case.
+The open-source license is the GNU General Public License v3.0 (GPLv3) only; see [LICENSE](https://github.com/mahdiit/Gufel.QrRender/blob/master/LICENSE) for the full text. A separate [commercial license](https://github.com/mahdiit/Gufel.QrRender/blob/master/COMMERCIAL-LICENSE.md) is available for closed-source or proprietary applications that cannot comply with the GPLv3.
+Use `LicenseType.OpenSource` when your project is open-source and distributed under GPLv3-compatible terms, or `LicenseType.Commercial` with your commercial license key for closed-source or proprietary applications.
 
 ```csharp
 using Gufel.QrRender.Providers.License;
@@ -350,5 +351,11 @@ MagickNetExport.SvgToPdf(svgPath, svgPath + "-magick.pdf");
 MagickNetExport.SvgToPng(svgPath, svgPath + "-magick.png");
 ```
 ## License
-By using this software, you agree to the terms of either the GPLv3 license or the commercial license, depending on your use in [LICENSE](https://github.com/mahdiit/Gufel.QrRender/blob/master/License.md).
+
+Gufel.QrRender is available under two separate, independent licenses:
+
+- **Open-source license:** [GNU General Public License v3.0](https://github.com/mahdiit/Gufel.QrRender/blob/master/LICENSE) (GPLv3 only). See [LICENSE](https://github.com/mahdiit/Gufel.QrRender/blob/master/LICENSE) for the full text.
+- **Commercial license:** separate terms for closed-source, proprietary, or otherwise GPLv3-incompatible use. See [COMMERCIAL-LICENSE.md](https://github.com/mahdiit/Gufel.QrRender/blob/master/COMMERCIAL-LICENSE.md).
+
+The commercial license is an alternative to the GPLv3 and does not restrict the rights granted by the GPLv3.
 

@@ -63,7 +63,7 @@ public static class LicenseManager
         switch (licenseType)
         {
             case LicenseType.OpenSource:
-                Console.WriteLine("This application using open-source license of Gufel QrRender, use commercial license for private use");
+                Console.WriteLine("Gufel.QrRender is running under the GNU GPLv3 open-source license.");
                 lock (SyncRoot)
                 {
                     _state = LicenseState.OpenSource;

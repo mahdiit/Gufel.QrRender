@@ -20,7 +20,8 @@ public class ReadmeQuickStartTests
         Assert.True(renderIndex > licenseIndex, "README must initialize the license before the first GetGraphic call.");
         Assert.Contains("LicenseType.OpenSource", readme);
         Assert.Contains("LicenseType.Commercial", readme);
-        Assert.Contains("License.md", readme);
+        Assert.Contains("blob/master/LICENSE", readme);
+        Assert.Contains("blob/master/COMMERCIAL-LICENSE.md", readme);
     }
 
     [Fact]
